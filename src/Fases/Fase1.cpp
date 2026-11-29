@@ -22,6 +22,8 @@ namespace Fases
         const float ESCALA_JANELA = 3.0f;
         const float DURACAO_QUADRO_FRUTA = 0.09f;
         const float DURACAO_QUADRO_CAIXA = 0.08f;
+        const float ALCANCE_INIMIGO_MASK = 5.0f * TAMANHO_TILE;
+        const float DISTANCIA_PARADA_INIMIGO = 68.0f;
         const unsigned int INIMIGO_MASK = 0;
         const unsigned int INIMIGO_ROSA = 1;
         const unsigned int INIMIGO_AZUL = 2;
@@ -303,6 +305,11 @@ void Fase1::construirFase()
         adicionarPlataforma(62, 65, 8);
         adicionarPlataforma(70, 74, 7);
         adicionarPlataforma(75, 78, 8);
+        adicionarPlataforma(4, 7, 8);
+        adicionarPlataforma(8, 11, 7);
+        adicionarPlataforma(33, 36, 8);
+        adicionarPlataforma(50, 53, 8);
+        adicionarPlataforma(81, 84, 7);
         adicionarPlataformaMovel(
             1,
             13.0f * TAMANHO_TILE,
@@ -328,6 +335,11 @@ void Fase1::construirFase()
         adicionarPlataforma(62, 66, 8);
         adicionarPlataforma(70, 75, 6);
         adicionarPlataforma(78, 81, 8);
+        adicionarPlataforma(3, 6, 8);
+        adicionarPlataforma(7, 10, 7);
+        adicionarPlataforma(34, 37, 8);
+        adicionarPlataforma(51, 54, 8);
+        adicionarPlataforma(68, 71, 7);
         adicionarPlataformaMovel(
             2,
             45.0f * TAMANHO_TILE,
@@ -382,6 +394,7 @@ void Fase1::construirFase()
         adicionarMoeda(50, 8);
         adicionarMoeda(64, 6);
         adicionarMoeda(76, 8);
+    }
 
     adicionarInimigo(INIMIGO_MASK, 0, 19.0f * TAMANHO_TILE, false);
     adicionarInimigo(INIMIGO_MASK, 0, 35.0f * TAMANHO_TILE, false);
@@ -483,7 +496,6 @@ void Fase1::construirFase()
             46.0f * TAMANHO_TILE,
             1.0f * TAMANHO_TILE
         );
-    }
 }
 
 void Fase1::adicionarTile(
@@ -720,7 +732,7 @@ void Fase1::adicionarInimigo(
     Inimigo inimigo;
     inimigo.tipo = tipo;
     inimigo.fase = fase;
-    inimigo.vidasMaximas = boss ? (tipo == INIMIGO_ROSA ? 7 : 9) : 2;
+    inimigo.vidasMaximas = boss ? (tipo == INIMIGO_ROSA ? 7 : 9) : 3;
     inimigo.vidas = inimigo.vidasMaximas;
     inimigo.quadro = 0;
     inimigo.limiteEsquerda = x - (boss ? 1.5f : 1.0f) * TAMANHO_TILE;
@@ -785,7 +797,7 @@ void Fase1::selecionarFase(unsigned int fase)
     faseSelecionada_ = fase == 2 ? 2 : 1;
     construirFase();
     reiniciarFase();
-    estado_ = Introducao;
+    estado_ = Jogando;
     atualizarCamera();
 }
 
@@ -1484,6 +1496,10 @@ void Fase1::atualizarInimigos(float tempoQuadro)
 
         sf::Vector2f posicao = inimigo.sprite.getPosition();
         float velocidadeHorizontal = inimigo.boss ? 95.0f : 65.0f;
+        float direcaoHorizontal =
+            inimigo.olhandoParaEsquerda ? -1.0f : 1.0f;
+        bool perseguindo = false;
+        bool podeMover = true;
         inimigo.tempoPadrao += tempoQuadro;
 
         if (inimigo.boss && inimigo.tipo == INIMIGO_ROSA)
@@ -1522,32 +1538,93 @@ void Fase1::atualizarInimigos(float tempoQuadro)
                 inimigo.velocidadeVertical = 0.0f;
             }
         }
-
-        if (inimigo.boss && inimigo.tipo == INIMIGO_ROSA)
+        else if (!inimigo.boss && inimigo.tipo == INIMIGO_MASK)
         {
-            posicao.x +=
-                (inimigo.olhandoParaEsquerda ? -1.0f : 1.0f) *
-                velocidadeHorizontal * tempoQuadro;
+            const sf::FloatRect limitesJogador = sapoNinja_.getLimites();
+            const sf::FloatRect limitesInimigo =
+                inimigo.sprite.getGlobalBounds();
+            const float diferencaJogador =
+                limitesJogador.left + limitesJogador.width * 0.5f -
+                (posicao.x + limitesInimigo.width * 0.5f);
+            const float diferencaVertical =
+                std::abs(limitesJogador.top - limitesInimigo.top);
+            perseguindo =
+                std::abs(diferencaJogador) <= ALCANCE_INIMIGO_MASK &&
+                diferencaVertical <= 3.0f * TAMANHO_TILE;
+
+            if (perseguindo)
+            {
+                direcaoHorizontal = diferencaJogador < 0.0f ? -1.0f : 1.0f;
+                inimigo.olhandoParaEsquerda = direcaoHorizontal < 0.0f;
+                velocidadeHorizontal =
+                    std::abs(diferencaJogador) > DISTANCIA_PARADA_INIMIGO
+                        ? 100.0f
+                        : 0.0f;
+            }
+            else if (posicao.x < inimigo.limiteEsquerda)
+            {
+                direcaoHorizontal = 1.0f;
+                inimigo.olhandoParaEsquerda = false;
+            }
+            else if (posicao.x > inimigo.limiteDireita)
+            {
+                direcaoHorizontal = -1.0f;
+                inimigo.olhandoParaEsquerda = true;
+            }
+        }
+
+        if (inimigo.tipo == INIMIGO_MASK && !inimigo.boss)
+        {
+            const float proximaPosicaoX =
+                posicao.x + direcaoHorizontal * velocidadeHorizontal * tempoQuadro;
+            bool temChao = !perseguindo;
+            if (perseguindo && velocidadeHorizontal > 0.0f)
+            {
+                const float centroProximo =
+                    proximaPosicaoX + inimigo.sprite.getGlobalBounds().width * 0.5f;
+                const float baseInimigo =
+                    posicao.y + inimigo.sprite.getGlobalBounds().height;
+                for (std::size_t solidIndex = 0;
+                     solidIndex < solidosEstaticos_.size();
+                     ++solidIndex)
+                {
+                    const sf::FloatRect& solido = solidosEstaticos_[solidIndex];
+                    if (std::abs(solido.top - baseInimigo) <= 2.0f &&
+                        centroProximo >= solido.left &&
+                        centroProximo <= solido.left + solido.width)
+                    {
+                        temChao = true;
+                        break;
+                    }
+                }
+            }
+            if (temChao)
+            {
+                posicao.x = proximaPosicaoX;
+            }
+            podeMover = temChao;
         }
         else
         {
             posicao.x +=
-                (inimigo.olhandoParaEsquerda ? -1.0f : 1.0f) *
+                direcaoHorizontal *
                 velocidadeHorizontal * tempoQuadro;
         }
-        if (posicao.x <= inimigo.limiteEsquerda)
+        if (!perseguindo && posicao.x <= inimigo.limiteEsquerda)
         {
             posicao.x = inimigo.limiteEsquerda;
             inimigo.olhandoParaEsquerda = false;
         }
-        else if (posicao.x >= inimigo.limiteDireita)
+        else if (!perseguindo && posicao.x >= inimigo.limiteDireita)
         {
             posicao.x = inimigo.limiteDireita;
             inimigo.olhandoParaEsquerda = true;
         }
         inimigo.sprite.setPosition(posicao);
 
-        const bool correndo = velocidadeHorizontal > 0.0f;
+        const bool correndo =
+            velocidadeHorizontal > 0.0f &&
+            podeMover;
         const unsigned int quantidadeQuadros = correndo ? 12 : 11;
         inimigo.tempoAnimacao += tempoQuadro;
         while (inimigo.tempoAnimacao >= 0.09f)
@@ -1560,6 +1637,7 @@ void Fase1::atualizarInimigos(float tempoQuadro)
                 ? texturasInimigosCorrendo_[inimigo.tipo]
                 : texturasInimigosParados_[inimigo.tipo]
         );
+        inimigo.quadro %= quantidadeQuadros;
         const int quadroX = static_cast<int>(inimigo.quadro) * 32;
         inimigo.sprite.setTextureRect(
             inimigo.olhandoParaEsquerda
@@ -1963,7 +2041,7 @@ bool Fase1::carregarJogo()
 
 void Fase1::desenharMundo()
 {
-    gerenciadorGrafico_.aplicarVista(camera_.getVista());
+    gerenciadorGrafico_.aplicarVista(vistaMundo_);
 
     const int deslocamentoFundo =
         static_cast<int>(cameraX_ * 0.2f);
@@ -2051,25 +2129,41 @@ void Fase1::desenharMundo()
             continue;
         }
         gerenciadorGrafico_.desenhar(inimigo.sprite);
-        if (inimigo.boss)
+        if (inimigo.boss || inimigo.tipo == INIMIGO_MASK)
         {
             const sf::FloatRect limites = inimigo.sprite.getGlobalBounds();
-            sf::RectangleShape barraFundo(sf::Vector2f(76.0f, 8.0f));
-            barraFundo.setPosition(limites.left - 6.0f, limites.top - 16.0f);
+            const float larguraBarra = inimigo.boss ? 72.0f : 36.0f;
+            const float alturaBarra = inimigo.boss ? 8.0f : 5.0f;
+            const float deslocamentoBarra = inimigo.boss ? 6.0f : 2.0f;
+            sf::RectangleShape barraFundo(
+                sf::Vector2f(
+                    larguraBarra + deslocamentoBarra * 2.0f,
+                    alturaBarra
+                )
+            );
+            barraFundo.setPosition(
+                limites.left - deslocamentoBarra,
+                limites.top - (inimigo.boss ? 16.0f : 10.0f)
+            );
             barraFundo.setFillColor(sf::Color(30, 20, 32));
             gerenciadorGrafico_.desenhar(barraFundo);
 
             sf::RectangleShape barraVida(
                 sf::Vector2f(
-                    72.0f * inimigo.vidas / inimigo.vidasMaximas,
-                    4.0f
+                    larguraBarra * inimigo.vidas / inimigo.vidasMaximas,
+                    inimigo.boss ? 4.0f : 3.0f
                 )
             );
-            barraVida.setPosition(limites.left - 4.0f, limites.top - 14.0f);
+            barraVida.setPosition(
+                limites.left,
+                limites.top - (inimigo.boss ? 14.0f : 9.0f)
+            );
             barraVida.setFillColor(
-                inimigo.tipo == INIMIGO_ROSA
-                    ? sf::Color(255, 104, 183)
-                    : sf::Color(85, 172, 255)
+                inimigo.boss
+                    ? (inimigo.tipo == INIMIGO_ROSA
+                           ? sf::Color(255, 104, 183)
+                           : sf::Color(85, 172, 255))
+                    : sf::Color(235, 70, 70)
             );
             gerenciadorGrafico_.desenhar(barraVida);
         }

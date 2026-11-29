@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Depurar jogo (SFML)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${env:TEMP}\\ProjetoJogoSimaoBuild\\main.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "preLaunchTask": "build-sfml-debug"
+    }
+  ]
+}

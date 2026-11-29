@@ -2,11 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Build game (SFML 2.6)",
+      "label": "build-sfml-debug",
       "type": "shell",
       "command": "${workspaceFolder}\\.vscode\\build-sfml-debug.bat",
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "SFML_LIB_DIR": "C:\\SFML-2.6.2\\lib"
+        }
       },
       "problemMatcher": "$msCompile",
       "group": {
@@ -30,7 +33,7 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "dependsOn": "Build game (SFML 2.6)",
+      "dependsOn": "build-sfml-debug",
       "problemMatcher": []
     }
   ]

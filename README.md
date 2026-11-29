@@ -36,7 +36,9 @@ progresso salvo.
 
 As duas fases incluem trechos de parkour e plataformas moveis; a Fase 2 usa
 uma paleta noturna e posiciona sua plataforma movel em outro trecho. Inimigos
-Mask Dude patrulham ambas as fases; o chefe Pink Man encerra a Fase 1 e o
+Mask Dude patrulham ambas as fases, perseguem o jogador ao entrar em seu alcance
+e precisam de tres acertos de shuriken para serem derrotados. O chefe Pink Man
+encerra a Fase 1 e o
 Virtual Guy encerra a Fase 2. Os chefes exigem varios acertos de shuriken e
 usam padroes de ataque diferentes.
 
@@ -48,11 +50,13 @@ animacao.
 
 O codigo fica em `src/`, com headers em `headers/`. Instale o Visual Studio 2022
 Build Tools com a carga de trabalho de C++ para Windows e a distribuicao SFML
-2.6 para MSVC x64. `Ctrl+Shift+B` compila e a tarefa `Run game` compila e
-executa. A tarefa localiza o MSVC automaticamente; por padrao, espera as
-bibliotecas de importacao em `sfml/lib` e usa os headers em
+2.6 para MSVC x64. `Ctrl+Shift+B` compila; `F5` compila e inicia o depurador
+`Depurar jogo (SFML)`. A tarefa `Run game` compila e executa. A tarefa localiza
+o MSVC automaticamente; por padrao, espera as
+bibliotecas de importacao em `C:\SFML-2.6.2\lib` (configurado como
+`SFML_LIB_DIR` na tarefa) e usa os headers em
 `third_party/SFML/include` e as DLLs em `third_party/SFML`. Se as bibliotecas
-estiverem em outro local, defina `SFML_LIB_DIR`.
+estiverem em outro local, ajuste `SFML_LIB_DIR` em `.vscode/tasks.json`.
 
 O executavel e os simbolos de depuracao ficam em
 `%TEMP%/ProjetoJogoSimaoBuild`, fora do OneDrive para evitar bloqueios dos
