@@ -483,6 +483,7 @@ void Fase1::construirFase()
             46.0f * TAMANHO_TILE,
             1.0f * TAMANHO_TILE
         );
+    }
 }
 
 void Fase1::adicionarTile(
@@ -737,7 +738,6 @@ void Fase1::adicionarInimigo(
     inimigo.sprite.setPosition(x, inimigo.posicaoBaseY);
     inimigos_.push_back(inimigo);
 }
-}
 
 void Fase1::adicionarPerigo(
     const sf::Texture& textura,
@@ -913,8 +913,6 @@ void Fase1::atualizar(float tempoQuadro)
         gerenciadorGrafico_.consumirPressionamentoTecla(sf::Keyboard::S);
     const bool carregar =
         gerenciadorGrafico_.consumirPressionamentoTecla(sf::Keyboard::L);
-    const bool voltarMenu =
-        gerenciadorGrafico_.consumirPressionamentoTecla(sf::Keyboard::M);
     sf::Vector2f posicaoClique;
     const bool clicou =
         gerenciadorGrafico_.consumirCliqueMouse(
