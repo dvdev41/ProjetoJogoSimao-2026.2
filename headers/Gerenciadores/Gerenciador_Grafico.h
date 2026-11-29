@@ -30,7 +30,10 @@ namespace Gerenciadores
 
         bool estaAberto() const;
         void processarEventos();
-        bool consumirCliqueMouse(sf::Vector2f& posicao);
+        bool consumirCliqueMouse(
+            sf::Vector2f& posicao,
+            const sf::View& vista
+        );
         bool consumirPressionamentoTecla(sf::Keyboard::Key tecla);
         void limpar();
         void desenhar(const sf::Drawable& objeto);

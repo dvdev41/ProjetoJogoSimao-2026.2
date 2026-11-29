@@ -81,6 +81,19 @@ namespace Entidades
             pPlataformasExecucao_ = &plataformas;
         }
 
+        void Jogador::transportarPorPlataforma(
+            float deslocamentoX,
+            float deslocamentoY
+        )
+        {
+            sf::Vector2f posicao = sprite_.getPosition();
+            posicao.x += deslocamentoX;
+            posicao.y += deslocamentoY;
+            sprite_.setPosition(posicao);
+            x_ = posicao.x;
+            y_ = posicao.y;
+        }
+
         void Jogador::mover()
         {
             if (pSolidosExecucao_ == 0 || pPlataformasExecucao_ == 0)

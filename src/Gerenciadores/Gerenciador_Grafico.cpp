@@ -59,14 +59,27 @@ namespace Gerenciadores
         }
     }
 
-    bool Gerenciador_Grafico::consumirCliqueMouse(sf::Vector2f& posicao)
+    bool Gerenciador_Grafico::consumirCliqueMouse(
+        sf::Vector2f& posicao,
+        const sf::View& vista
+    )
     {
         if (!cliquePendente_)
         {
             return false;
         }
 
-        posicao = janela_.mapPixelToCoords(posicaoClique_);
+        const sf::IntRect viewport = janela_.getViewport(vista);
+        if (posicaoClique_.x < viewport.left ||
+            posicaoClique_.y < viewport.top ||
+            posicaoClique_.x >= viewport.left + viewport.width ||
+            posicaoClique_.y >= viewport.top + viewport.height)
+        {
+            cliquePendente_ = false;
+            return false;
+        }
+
+        posicao = janela_.mapPixelToCoords(posicaoClique_, vista);
         cliquePendente_ = false;
         return true;
     }
