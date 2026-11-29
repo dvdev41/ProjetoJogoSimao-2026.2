@@ -367,8 +367,8 @@ void Fase1::construirFase()
         LINHA_CHAO * TAMANHO_TILE - 96.0f
     );
     checkpoint_.setPosition(
-        40.0f * TAMANHO_TILE,
-        LINHA_CHAO * TAMANHO_TILE - 96.0f
+        38.0f * TAMANHO_TILE,
+        obterAlturaSuperficie(39.0f * TAMANHO_TILE) - 96.0f
     );
     saida_.setPosition(
         84.0f * TAMANHO_TILE,
@@ -714,6 +714,32 @@ void Fase1::adicionarPlataforma(
     }
 }
 
+float Fase1::obterAlturaSuperficie(float x) const
+{
+    float alturaSuperficie = LINHA_CHAO * TAMANHO_TILE;
+    for (std::size_t i = 0; i < solidosEstaticos_.size(); ++i)
+    {
+        const sf::FloatRect& solido = solidosEstaticos_[i];
+        if (x >= solido.left &&
+            x < solido.left + solido.width &&
+            solido.top < alturaSuperficie)
+        {
+            alturaSuperficie = solido.top;
+        }
+    }
+    for (std::size_t i = 0; i < plataformasAereas_.size(); ++i)
+    {
+        const sf::FloatRect& plataforma = plataformasAereas_[i];
+        if (x >= plataforma.left &&
+            x < plataforma.left + plataforma.width &&
+            plataforma.top < alturaSuperficie)
+        {
+            alturaSuperficie = plataforma.top;
+        }
+    }
+    return alturaSuperficie;
+}
+
 void Fase1::adicionarCaixa(
     unsigned int coluna,
     unsigned int linha,
@@ -825,13 +851,16 @@ void Fase1::adicionarInimigo(
     inimigo.tempoAnimacao = 0.0f;
     inimigo.tempoPulo = 0.0f;
     inimigo.tempoDisparo = 0.0f;
-    inimigo.posicaoBaseY = LINHA_CHAO * TAMANHO_TILE - 64.0f;
+    inimigo.posicaoBaseY = 0.0f;
     inimigo.ativo = true;
     inimigo.boss = boss;
     inimigo.olhandoParaEsquerda = false;
     inimigo.sprite.setTexture(texturasInimigosParados_[tipo]);
     inimigo.sprite.setTextureRect(sf::IntRect(0, 0, 32, 32));
     inimigo.sprite.setScale(2.0f, 2.0f);
+    const sf::FloatRect limites = inimigo.sprite.getGlobalBounds();
+    inimigo.posicaoBaseY =
+        obterAlturaSuperficie(x + limites.width * 0.5f) - limites.height;
     inimigo.sprite.setPosition(x, inimigo.posicaoBaseY);
     inimigos_.push_back(inimigo);
 }
@@ -1227,9 +1256,11 @@ void Fase1::atualizar(float tempoQuadro)
         ))
     {
         checkpointAtivo_ = true;
+        const float posicaoRespawnX =
+            checkpoint_.getPosition().x + TAMANHO_TILE;
         pontoCheckpoint_ = sf::Vector2f(
-            41.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - 64.0f
+            posicaoRespawnX,
+            obterAlturaSuperficie(posicaoRespawnX + 32.0f) - 64.0f
         );
         checkpoint_.setTexture(texturaCheckpointAtivo_, true);
         checkpoint_.setTextureRect(sf::IntRect(0, 0, 64, 64));
@@ -1721,6 +1752,19 @@ void Fase1::atualizarInimigos(float tempoQuadro)
                 {
                     temChao = true;
                     break;
+                }
+            }
+            for (std::size_t platformIndex = 0;
+                 !temChao && platformIndex < plataformasAereas_.size();
+                 ++platformIndex)
+            {
+                const sf::FloatRect& plataforma =
+                    plataformasAereas_[platformIndex];
+                if (std::abs(plataforma.top - baseInimigo) <= 2.0f &&
+                    centroProximo >= plataforma.left &&
+                    centroProximo <= plataforma.left + plataforma.width)
+                {
+                    temChao = true;
                 }
             }
 

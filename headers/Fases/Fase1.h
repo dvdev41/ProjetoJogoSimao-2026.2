@@ -195,6 +195,7 @@ namespace Fases
         unsigned int fim,
         unsigned int linha
     );
+    float obterAlturaSuperficie(float x) const;
     void adicionarCaixa(unsigned int coluna, unsigned int linha, unsigned int tipo);
     void adicionarFruta(
         unsigned int coluna,
