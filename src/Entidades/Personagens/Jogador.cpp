@@ -22,8 +22,7 @@ namespace Entidades
         Jogador::Jogador(float posicaoX, float posicaoY)
             : Personagem(posicaoX, posicaoY, 3),
               animacaoAtual_(Parado),
-              quadroAnimacao_(0),
-              tempoAnimacao_(0.0f),
+              animacao_(),
               olhandoParaEsquerda_(false),
               tocouPuloDuplo_(false),
               pontos_(0),
@@ -47,6 +46,7 @@ namespace Entidades
             sprite_.setTextureRect(sf::IntRect(0, 0, TAMANHO_QUADRO, TAMANHO_QUADRO));
             sprite_.setScale(ESCALA_SPRITE, ESCALA_SPRITE);
             sprite_.setPosition(posicaoX, posicaoY);
+            animacao_.configurar(11, DURACAO_QUADRO);
             setFigura(&sprite_);
         }
 
@@ -59,8 +59,7 @@ namespace Entidades
             olhandoParaEsquerda_ = false;
             tocouPuloDuplo_ = false;
             animacaoAtual_ = Parado;
-            quadroAnimacao_ = 0;
-            tempoAnimacao_ = 0.0f;
+            animacao_.configurar(11, DURACAO_QUADRO);
             sprite_.setTexture(texturaParado_, true);
             sprite_.setTextureRect(sf::IntRect(0, 0, TAMANHO_QUADRO, TAMANHO_QUADRO));
             sprite_.setScale(ESCALA_SPRITE, ESCALA_SPRITE);
@@ -307,21 +306,15 @@ namespace Entidades
             if (proximaAnimacao != animacaoAtual_)
             {
                 animacaoAtual_ = proximaAnimacao;
-                quadroAnimacao_ = 0;
-                tempoAnimacao_ = 0.0f;
+                animacao_.configurar(quantidadeQuadros, DURACAO_QUADRO);
                 sprite_.setTexture(*textura, true);
             }
             else if (quantidadeQuadros > 1)
             {
-                tempoAnimacao_ += tempoQuadro;
-                while (tempoAnimacao_ >= DURACAO_QUADRO)
-                {
-                    quadroAnimacao_ =
-                        (quadroAnimacao_ + 1) % quantidadeQuadros;
-                    tempoAnimacao_ -= DURACAO_QUADRO;
-                }
+                animacao_.atualizar(tempoQuadro);
             }
 
+            const unsigned int quadroAnimacao_ = animacao_.getQuadroAtual();
             const int esquerda =
                 static_cast<int>(quadroAnimacao_) * TAMANHO_QUADRO;
             sprite_.setTextureRect(

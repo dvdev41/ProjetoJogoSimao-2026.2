@@ -13,8 +13,9 @@ shurikens, caixas quebraveis, frutas, armadilhas, checkpoint e chegada.
 - F ou clique esquerdo: atirar shuriken
 - Esc: pausar ou continuar
 - M: voltar ao menu principal enquanto o jogo esta pausado
-- R: reiniciar a fase
+- Durante a pausa: S salva, L carrega, R reinicia
 - Enter: confirmar ou voltar a jogar
+- 3 no menu: ranking; digite o nome com letras e use Backspace para corrigir
 
 ## Arquitetura
 
@@ -22,26 +23,36 @@ Os arquivos de `headers/` e `src/` estao organizados por entidades, fases,
 gerenciadores e listas. `Controle::Jogo` coordena a execucao; `Fases::Fase1`
 deriva da classe base `Fases::Fase`; e o jogador segue a hierarquia
 `Entidades::Ente` -> `Entidades::Entidade` -> `Entidades::Personagem` ->
-`Entidades::Personagens::Jogador`. A fase utiliza os gerenciadores grafico e de
-colisoes, alem de uma lista de entidades cujos nos nao sao proprietarios dos
-objetos apontados.
+`Entidades::Personagens::Jogador`. A animacao do jogador e controlada por
+`Entidades::Animacao`; `Gerenciadores::Camera` acompanha os alvos pelo mapa.
+A fase utiliza os gerenciadores grafico, de colisoes e de persistencia, alem
+de uma lista de entidades cujos nos nao sao proprietarios dos objetos apontados.
 
 O jogo inicia em um menu com acesso a uma tela de selecao entre duas fases.
-A Fase 2 usa uma paleta noturna; ambas reutilizam o percurso e a jogabilidade
-atuais.
+A Fase 2 possui um percurso e uma paleta noturna diferentes, com bolas de
+espinhos balancando. O jogo inclui frutas e moedas coletaveis, ranking top 10,
+checkpoint, salvamento da posicao do jogador e dos objetos, e retomada do
+progresso salvo.
+
+O teste `tests/persistencia.cpp` cobre o ciclo de salvar/carregar estado,
+validacao de arquivos incompletos, ordenacao do ranking e avanco de quadros da
+animacao.
 
 ## Build SFML
 
 O codigo fica em `src/`, com headers em `headers/`. Instale o Visual Studio 2022
-Build Tools com a carga de trabalho de C++ para Windows. `Ctrl+Shift+B` compila
-e F5 compila e inicia a depuracao; a tarefa localiza o MSVC e configura o
-ambiente automaticamente. Ela usa os headers em `third_party/SFML/include`, as
-bibliotecas de importacao em `sfml/bin` e as DLLs em `third_party/SFML`.
+Build Tools com a carga de trabalho de C++ para Windows e a distribuicao SFML
+2.6 para MSVC x64. `Ctrl+Shift+B` compila e a tarefa `Run game` compila e
+executa. A tarefa localiza o MSVC automaticamente; por padrao, espera as
+bibliotecas de importacao em `sfml/lib` e usa os headers em
+`third_party/SFML/include` e as DLLs em `third_party/SFML`. Se as bibliotecas
+estiverem em outro local, defina `SFML_LIB_DIR`.
 
 O executavel e os simbolos de depuracao ficam em
 `%TEMP%/ProjetoJogoSimaoBuild`, fora do OneDrive para evitar bloqueios dos
 arquivos intermediarios. O jogo e iniciado com a raiz do repositorio como
-diretorio de trabalho para localizar os assets.
+diretorio de trabalho para localizar os assets. Use a tarefa
+`Test persistence and animation` para executar o teste automatizado.
 
 ## Assets
 

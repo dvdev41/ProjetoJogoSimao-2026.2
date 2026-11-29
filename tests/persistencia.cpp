@@ -1,0 +1,97 @@
+#include "Entidades/Animacao.h"
+#include "Gerenciadores/Gerenciador_Persistencia.h"
+
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <vector>
+
+int main()
+{
+    Entidades::Animacao animacao;
+    animacao.configurar(3, 0.05f);
+    animacao.atualizar(0.04f);
+    assert(animacao.getQuadroAtual() == 0);
+    animacao.atualizar(0.02f);
+    assert(animacao.getQuadroAtual() == 1);
+    animacao.atualizar(0.10f);
+    assert(animacao.getQuadroAtual() == 0);
+
+    Gerenciadores::Gerenciador_Persistencia persistencia;
+    Gerenciadores::EstadoJogo original;
+    original.nomeJogador = "NINJA";
+    original.fase = 2;
+    original.vidas = 2;
+    original.pontos = 145;
+    original.frutasColetadas = 4;
+    original.moedasColetadas = 3;
+    original.checkpointAtivo = true;
+    original.jogadorX = 512.5f;
+    original.jogadorY = 144.0f;
+    original.checkpointX = 960.0f;
+    original.checkpointY = 416.0f;
+
+    Gerenciadores::PosicaoObjeto caixa;
+    caixa.tipo = "caixa";
+    caixa.indice = 3;
+    caixa.x = 280.0f;
+    caixa.y = 432.0f;
+    caixa.ativo = false;
+    original.objetos.push_back(caixa);
+
+    Gerenciadores::PosicaoObjeto perigo;
+    perigo.tipo = "perigo";
+    perigo.indice = 1;
+    perigo.x = 745.25f;
+    perigo.y = 126.5f;
+    perigo.tempo = 1.75f;
+    perigo.ativo = true;
+    original.objetos.push_back(perigo);
+
+    assert(persistencia.salvarJogo(original));
+
+    Gerenciadores::EstadoJogo carregado;
+    assert(persistencia.carregarJogo(carregado));
+    assert(carregado.nomeJogador == original.nomeJogador);
+    assert(carregado.fase == original.fase);
+    assert(carregado.vidas == original.vidas);
+    assert(carregado.pontos == original.pontos);
+    assert(carregado.frutasColetadas == original.frutasColetadas);
+    assert(carregado.moedasColetadas == original.moedasColetadas);
+    assert(carregado.checkpointAtivo);
+    assert(carregado.objetos.size() == 2);
+    assert(carregado.objetos[0] == caixa);
+    assert(!carregado.objetos[0].ativo);
+    assert(std::fabs(carregado.objetos[0].x - caixa.x) < 0.001f);
+    assert(std::fabs(carregado.objetos[0].y - caixa.y) < 0.001f);
+    assert(std::fabs(carregado.objetos[1].tempo - perigo.tempo) < 0.001f);
+
+    std::ofstream arquivoCorrompido("savegame.txt", std::ios::trunc);
+    arquivoCorrompido << "versao 3\nnome INCOMPLETO\nfase 2\n";
+    arquivoCorrompido.close();
+    carregado.pontos = 999;
+    assert(!persistencia.carregarJogo(carregado));
+    assert(carregado.pontos == 999);
+
+    unsigned int i;
+    for (i = 0; i < 12; ++i)
+    {
+        assert(
+            persistencia.salvarPontuacao(
+                std::string("J") + static_cast<char>('A' + i),
+                static_cast<int>(i * 10)
+            )
+        );
+    }
+
+    std::vector<Gerenciadores::RegistroRanking> ranking;
+    assert(persistencia.carregarRanking(ranking));
+    assert(ranking.size() == 10);
+    assert(ranking[0].pontos == 110);
+    assert(ranking[9].pontos == 20);
+
+    std::remove("savegame.txt");
+    std::remove("ranking.txt");
+    return 0;
+}

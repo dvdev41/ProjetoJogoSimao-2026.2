@@ -3,6 +3,8 @@
 
 #include "Entidades/Personagens/Jogador.h"
 #include "Fases/Fase.h"
+#include "Gerenciadores/Camera.h"
+#include "Gerenciadores/Gerenciador_Persistencia.h"
 
 #include <SFML/Graphics.hpp>
 
@@ -18,6 +20,7 @@ namespace Fases
         {
             MenuPrincipal,
             SelecaoFase,
+            Ranking,
             Introducao,
             Jogando,
             Pausada,
@@ -44,6 +47,12 @@ namespace Fases
             bool ativa;
         };
 
+        struct Moeda
+        {
+            sf::CircleShape forma;
+            bool ativa;
+        };
+
         struct Perigo
         {
             sf::Sprite sprite;
@@ -54,6 +63,10 @@ namespace Fases
             int alturaQuadro;
             float tempoAnimacao;
             float duracaoQuadro;
+            bool balanca;
+            float amplitudeBalanco;
+            float tempoBalanco;
+            sf::Vector2f ancora;
         };
 
         struct Shuriken
@@ -69,6 +82,7 @@ namespace Fases
         Estado estado_;
 
     sf::Texture texturaFundo_;
+    sf::Texture texturaFundoNoturno_;
     sf::Texture texturaTerreno_;
     sf::Texture texturaFonte_;
     sf::Texture texturaBotaoJogar_;
@@ -81,6 +95,7 @@ namespace Fases
     sf::Texture texturaFogo_;
     sf::Texture texturaSerra_;
     sf::Texture texturaEspinhos_;
+    sf::Texture texturaBolaEspinhos_;
     sf::Texture texturasCaixas_[3];
     sf::Texture texturasQuebraCaixas_[3];
     sf::Texture texturasFrutas_[8];
@@ -90,7 +105,7 @@ namespace Fases
     sf::Sprite inicio_;
     sf::Sprite checkpoint_;
     sf::Sprite saida_;
-    sf::View vistaMundo_;
+    Gerenciadores::Camera camera_;
     sf::RectangleShape barraHud_;
 
     std::vector<sf::Sprite> tiles_;
@@ -98,8 +113,13 @@ namespace Fases
     std::vector<sf::FloatRect> plataformasAereas_;
     std::vector<Caixa> caixas_;
     std::vector<Fruta> frutas_;
+    std::vector<Moeda> moedas_;
     std::vector<Perigo> perigos_;
     Shuriken shurikens_[6];
+    Gerenciadores::Gerenciador_Persistencia persistencia_;
+    std::vector<Gerenciadores::RegistroRanking> ranking_;
+    std::string nomeJogador_;
+    std::string mensagemStatus_;
 
     sf::Vector2f pontoInicial_;
     sf::Vector2f pontoCheckpoint_;
@@ -115,7 +135,9 @@ namespace Fases
     unsigned int quadroCheckpoint_;
     unsigned int quadroSaida_;
     unsigned int frutasColetadas_;
+    unsigned int moedasColetadas_;
     bool checkpointAtivo_;
+    bool pontuacaoRegistrada_;
 
     void carregarTextura(sf::Texture& textura, const std::string& caminho);
     void carregarAssets();
@@ -142,6 +164,7 @@ namespace Fases
         unsigned int linha,
         unsigned int tipo
     );
+    void adicionarMoeda(unsigned int coluna, unsigned int linha);
     void adicionarPerigo(
         const sf::Texture& textura,
         float x,
@@ -152,6 +175,7 @@ namespace Fases
         float escala,
         float duracaoQuadro
     );
+    void selecionarFase(unsigned int fase);
 
     void reiniciarFase();
     void atualizarAnimacoes(float tempoQuadro);
@@ -163,6 +187,10 @@ namespace Fases
     void dispararShuriken();
     void quebrarCaixa(Caixa& caixa);
     void receberDano();
+    bool salvarJogo();
+    bool carregarJogo();
+    void atualizarRanking();
+    void atualizarNomeJogador();
 
     void desenharMundo();
     void desenharHud();

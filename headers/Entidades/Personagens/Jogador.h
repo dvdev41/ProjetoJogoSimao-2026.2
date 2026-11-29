@@ -1,6 +1,7 @@
 #ifndef JOGADOR_H
 #define JOGADOR_H
 
+#include "Entidades/Animacao.h"
 #include "Entidades/Personagens/Personagem.h"
 
 #include <SFML/Graphics/Sprite.hpp>
@@ -36,8 +37,7 @@ namespace Entidades
             sf::Texture texturaCaindo_;
             sf::Sprite sprite_;
             Animacao animacaoAtual_;
-            unsigned int quadroAnimacao_;
-            float tempoAnimacao_;
+            Entidades::Animacao animacao_;
             bool olhandoParaEsquerda_;
             bool tocouPuloDuplo_;
             int pontos_;

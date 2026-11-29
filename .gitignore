@@ -43,6 +43,7 @@ obj/x86/
 [Aa][Rr][Mm]64[Ee][Cc]/
 bld/
 [Oo]bj/
+/sfml/
 [Oo]ut/
 [Ll]og/
 [Ll]ogs/
@@ -412,6 +413,9 @@ FodyWeavers.xsd
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/tasks.json
+!.vscode/tasks.json
+!.vscode/build-sfml-debug.bat
+!.vscode/test-persistencia.bat
 
 # Local History for Visual Studio Code
 .history/
