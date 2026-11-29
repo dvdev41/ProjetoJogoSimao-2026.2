@@ -11,7 +11,7 @@ namespace Gerenciadores
 {
     namespace
     {
-        const unsigned int VERSAO_ARQUIVO_JOGO = 3;
+        const unsigned int VERSAO_ARQUIVO_JOGO = 4;
         const std::size_t LIMITE_OBJETOS = 10000;
 
         bool numeroValido(float valor)
@@ -99,7 +99,6 @@ namespace Gerenciadores
         arquivo << "vidas " << estado.vidas << '\n';
         arquivo << "pontos " << estado.pontos << '\n';
         arquivo << "frutas " << estado.frutasColetadas << '\n';
-        arquivo << "moedas " << estado.moedasColetadas << '\n';
         arquivo << "checkpoint " << (estado.checkpointAtivo ? 1 : 0) << '\n';
         arquivo << "jogador " << estado.jogadorX << ' ' << estado.jogadorY << '\n';
         arquivo << "ponto_checkpoint " << estado.checkpointX << ' '
@@ -178,7 +177,8 @@ namespace Gerenciadores
             }
             else if (chave == "moedas")
             {
-                arquivo >> carregado.moedasColetadas;
+                unsigned int moedasAntigas = 0;
+                arquivo >> moedasAntigas;
                 encontrouMoedas = true;
             }
             else if (chave == "checkpoint")
@@ -251,7 +251,7 @@ namespace Gerenciadores
             !encontrouVidas ||
             !encontrouPontos ||
             !encontrouFrutas ||
-            (versao >= 3 && !encontrouMoedas) ||
+            (versao == 3 && !encontrouMoedas) ||
             !encontrouCheckpoint ||
             !encontrouJogador ||
             !encontrouPontoCheckpoint ||

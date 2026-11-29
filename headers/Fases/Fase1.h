@@ -50,12 +50,6 @@ namespace Fases
             bool bonus;
         };
 
-        struct Moeda
-        {
-            sf::CircleShape forma;
-            bool ativa;
-        };
-
         struct Perigo
         {
             sf::Sprite sprite;
@@ -75,14 +69,14 @@ namespace Fases
         struct PlataformaMovel
         {
             sf::Sprite sprite;
-            sf::Sprite correnteEsquerda;
-            sf::Sprite correnteDireita;
             unsigned int fase;
             unsigned int quadro;
             float inicioX;
             float fimX;
             float velocidadeX;
             float tempoAnimacao;
+            float deslocamentoJogadorX;
+            bool jogadorEmCima;
         };
 
         struct Inimigo
@@ -97,7 +91,8 @@ namespace Fases
             float limiteDireita;
             float velocidadeVertical;
             float tempoAnimacao;
-            float tempoPadrao;
+            float tempoPulo;
+            float tempoDisparo;
             float posicaoBaseY;
             bool ativo;
             bool boss;
@@ -108,8 +103,10 @@ namespace Fases
         {
             sf::Sprite sprite;
             float velocidadeX;
+            float velocidadeY;
             float tempoAnimacao;
             unsigned int quadro;
+            bool doJogador;
             bool ativo;
         };
 
@@ -132,7 +129,6 @@ namespace Fases
     sf::Texture texturaEspinhos_;
     sf::Texture texturaBolaEspinhos_;
     sf::Texture texturaPlataformaMovel_;
-    sf::Texture texturaCorrente_;
     sf::Texture texturasInimigosParados_[3];
     sf::Texture texturasInimigosCorrendo_[3];
     sf::Texture texturasCaixas_[3];
@@ -154,11 +150,10 @@ namespace Fases
     std::vector<sf::FloatRect> plataformasAereas_;
     std::vector<Caixa> caixas_;
     std::vector<Fruta> frutas_;
-    std::vector<Moeda> moedas_;
     std::vector<Perigo> perigos_;
     std::vector<PlataformaMovel> plataformasMoveis_;
     std::vector<Inimigo> inimigos_;
-    Shuriken shurikens_[6];
+    Shuriken shurikens_[12];
     Gerenciadores::Gerenciador_Persistencia persistencia_;
     std::vector<Gerenciadores::RegistroRanking> ranking_;
     std::string nomeJogador_;
@@ -178,7 +173,6 @@ namespace Fases
     unsigned int quadroCheckpoint_;
     unsigned int quadroSaida_;
     unsigned int frutasColetadas_;
-    unsigned int moedasColetadas_;
     bool checkpointAtivo_;
     bool pontuacaoRegistrada_;
 
@@ -207,7 +201,6 @@ namespace Fases
         unsigned int linha,
         unsigned int tipo
     );
-    void adicionarMoeda(unsigned int coluna, unsigned int linha);
     void adicionarFrutaNaPosicao(
         float x,
         float y,

@@ -36,7 +36,6 @@ namespace Gerenciadores
         unsigned int vidas;
         int pontos;
         unsigned int frutasColetadas;
-        unsigned int moedasColetadas;
         bool checkpointAtivo;
         float jogadorX;
         float jogadorY;
@@ -50,7 +49,6 @@ namespace Gerenciadores
               vidas(0),
               pontos(0),
               frutasColetadas(0),
-              moedasColetadas(0),
               checkpointAtivo(false),
               jogadorX(0.0f),
               jogadorY(0.0f),

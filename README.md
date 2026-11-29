@@ -30,17 +30,16 @@ de uma lista de entidades cujos nos nao sao proprietarios dos objetos apontados.
 
 O jogo inicia em um menu com acesso a uma tela de selecao entre duas fases.
 A Fase 2 possui um percurso e uma paleta noturna diferentes, com bolas de
-espinhos balancando. O jogo inclui frutas e moedas coletaveis, ranking top 10,
+espinhos balancando. O jogo inclui frutas coletaveis, ranking top 10,
 checkpoint, salvamento da posicao do jogador e dos objetos, e retomada do
 progresso salvo.
 
 As duas fases incluem trechos de parkour e plataformas moveis; a Fase 2 usa
 uma paleta noturna e posiciona sua plataforma movel em outro trecho. Inimigos
-Mask Dude patrulham ambas as fases, perseguem o jogador ao entrar em seu alcance
-e precisam de tres acertos de shuriken para serem derrotados. O chefe Pink Man
-encerra a Fase 1 e o
-Virtual Guy encerra a Fase 2. Os chefes exigem varios acertos de shuriken e
-usam padroes de ataque diferentes.
+Mask Dude patrulham ambas as fases, perseguem o jogador ao entrar em seu alcance,
+evitam armadilhas no chao e precisam de tres acertos de shuriken para serem
+derrotados. O chefe Pink Man encerra a Fase 1 e o Virtual Guy encerra a Fase 2.
+Ambos pulam e atiram shurikens, e exigem varios acertos para serem derrotados.
 
 O teste `tests/persistencia.cpp` cobre o ciclo de salvar/carregar estado,
 validacao de arquivos incompletos, ordenacao do ranking e avanco de quadros da

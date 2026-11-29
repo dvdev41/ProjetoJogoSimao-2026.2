@@ -63,14 +63,12 @@ namespace Entidades
                 const std::vector<sf::FloatRect>& solidos,
                 const std::vector<sf::FloatRect>& plataformas
             );
-            void transportarPorPlataforma(
-                float deslocamentoX,
-                float deslocamentoY
-            );
+            void fixarNaPlataforma(float posicaoX, float posicaoY);
             virtual void mover();
             virtual void executar();
             virtual void salvar();
             virtual sf::FloatRect getLimites() const;
+            bool estaSubindo() const;
             sf::Vector2f getPosicao() const;
             bool olhandoParaEsquerda() const;
             int getPontos() const;

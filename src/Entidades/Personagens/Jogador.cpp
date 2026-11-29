@@ -81,17 +81,15 @@ namespace Entidades
             pPlataformasExecucao_ = &plataformas;
         }
 
-        void Jogador::transportarPorPlataforma(
-            float deslocamentoX,
-            float deslocamentoY
-        )
+        void Jogador::fixarNaPlataforma(float posicaoX, float posicaoY)
         {
-            sf::Vector2f posicao = sprite_.getPosition();
-            posicao.x += deslocamentoX;
-            posicao.y += deslocamentoY;
-            sprite_.setPosition(posicao);
-            x_ = posicao.x;
-            y_ = posicao.y;
+            sprite_.setPosition(posicaoX, posicaoY);
+            x_ = posicaoX;
+            y_ = posicaoY;
+            velocidadeVertical_ = 0.0f;
+            estaNoChao_ = true;
+            pulosDisponiveis_ = 2;
+            tocouPuloDuplo_ = false;
         }
 
         void Jogador::mover()
@@ -344,12 +342,25 @@ namespace Entidades
 
         sf::FloatRect Jogador::getLimites() const
         {
-            return sprite_.getGlobalBounds();
+            const sf::FloatRect limites = sprite_.getGlobalBounds();
+            const float margemX = limites.width * 0.16f;
+            const float margemY = limites.height * 0.12f;
+            return sf::FloatRect(
+                limites.left + margemX,
+                limites.top + margemY,
+                limites.width - 2.0f * margemX,
+                limites.height - margemY
+            );
         }
 
         sf::Vector2f Jogador::getPosicao() const
         {
             return sprite_.getPosition();
+        }
+
+        bool Jogador::estaSubindo() const
+        {
+            return velocidadeVertical_ < 0.0f;
         }
 
         bool Jogador::olhandoParaEsquerda() const

@@ -25,7 +25,6 @@ int main()
     original.vidas = 2;
     original.pontos = 145;
     original.frutasColetadas = 4;
-    original.moedasColetadas = 3;
     original.checkpointAtivo = true;
     original.jogadorX = 512.5f;
     original.jogadorY = 144.0f;
@@ -50,6 +49,13 @@ int main()
     original.objetos.push_back(perigo);
 
     assert(persistencia.salvarJogo(original));
+    std::ifstream arquivoSalvo("savegame.txt");
+    std::string linhaSalva;
+    while (std::getline(arquivoSalvo, linhaSalva))
+    {
+        assert(linhaSalva.find("moedas ") != 0);
+    }
+    arquivoSalvo.close();
 
     Gerenciadores::EstadoJogo carregado;
     assert(persistencia.carregarJogo(carregado));
@@ -58,7 +64,6 @@ int main()
     assert(carregado.vidas == original.vidas);
     assert(carregado.pontos == original.pontos);
     assert(carregado.frutasColetadas == original.frutasColetadas);
-    assert(carregado.moedasColetadas == original.moedasColetadas);
     assert(carregado.checkpointAtivo);
     assert(carregado.objetos.size() == 2);
     assert(carregado.objetos[0] == caixa);
@@ -66,6 +71,24 @@ int main()
     assert(std::fabs(carregado.objetos[0].x - caixa.x) < 0.001f);
     assert(std::fabs(carregado.objetos[0].y - caixa.y) < 0.001f);
     assert(std::fabs(carregado.objetos[1].tempo - perigo.tempo) < 0.001f);
+
+    std::ofstream arquivoLegado("savegame.txt", std::ios::trunc);
+    arquivoLegado
+        << "versao 3\n"
+        << "nome LEGADO\n"
+        << "fase 1\n"
+        << "vidas 2\n"
+        << "pontos 80\n"
+        << "frutas 2\n"
+        << "moedas 5\n"
+        << "checkpoint 0\n"
+        << "jogador 100 200\n"
+        << "ponto_checkpoint 100 200\n"
+        << "objeto 0\n";
+    arquivoLegado.close();
+    assert(persistencia.carregarJogo(carregado));
+    assert(carregado.nomeJogador == "LEGADO");
+    assert(carregado.pontos == 80);
 
     std::ofstream arquivoCorrompido("savegame.txt", std::ios::trunc);
     arquivoCorrompido << "versao 3\nnome INCOMPLETO\nfase 2\n";
