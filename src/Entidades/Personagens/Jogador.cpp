@@ -29,7 +29,8 @@ namespace Entidades
               tempoQuadroExecucao_(0.0f),
               larguraNivelExecucao_(0.0f),
               pSolidosExecucao_(0),
-              pPlataformasExecucao_(0)
+              pPlataformasExecucao_(0),
+              pCaixasExecucao_(0)
         {
             const std::string pasta =
                 "assets/Pixel Adventure 1/Free/Main Characters/Ninja Frog/";
@@ -72,13 +73,15 @@ namespace Entidades
             float tempoQuadro,
             float larguraNivel,
             const std::vector<sf::FloatRect>& solidos,
-            const std::vector<sf::FloatRect>& plataformas
+            const std::vector<sf::FloatRect>& plataformas,
+            const std::vector<sf::FloatRect>& caixas
         )
         {
             tempoQuadroExecucao_ = tempoQuadro;
             larguraNivelExecucao_ = larguraNivel;
             pSolidosExecucao_ = &solidos;
             pPlataformasExecucao_ = &plataformas;
+            pCaixasExecucao_ = &caixas;
         }
 
         void Jogador::fixarNaPlataforma(float posicaoX, float posicaoY)
@@ -94,7 +97,9 @@ namespace Entidades
 
         void Jogador::mover()
         {
-            if (pSolidosExecucao_ == 0 || pPlataformasExecucao_ == 0)
+            if (pSolidosExecucao_ == 0 ||
+                pPlataformasExecucao_ == 0 ||
+                pCaixasExecucao_ == 0)
             {
                 throw std::logic_error(
                     "Contexto de movimento do jogador nao configurado."
@@ -104,7 +109,8 @@ namespace Entidades
                 tempoQuadroExecucao_,
                 larguraNivelExecucao_,
                 *pSolidosExecucao_,
-                *pPlataformasExecucao_
+                *pPlataformasExecucao_,
+                *pCaixasExecucao_
             );
         }
 
@@ -121,34 +127,20 @@ namespace Entidades
                     << velocidadeVertical_ << ' ' << pulosDisponiveis_;
         }
 
-        void Jogador::atualizar(
+        void Jogador::atualizarMovimentoHorizontal(
+            sf::Vector2f& posicao,
+            float direcaoHorizontal,
             float tempoQuadro,
             float larguraNivel,
             const std::vector<sf::FloatRect>& solidos,
-            const std::vector<sf::FloatRect>& plataformas
+            const std::vector<sf::FloatRect>& caixas
         )
         {
-            float direcaoHorizontal = 0.0f;
-            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left) ||
-                sf::Keyboard::isKeyPressed(sf::Keyboard::A))
-            {
-                direcaoHorizontal -= 1.0f;
-            }
-            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right) ||
-                sf::Keyboard::isKeyPressed(sf::Keyboard::D))
-            {
-                direcaoHorizontal += 1.0f;
-            }
-
-            sf::Vector2f posicao = sprite_.getPosition();
             const sf::FloatRect limitesAntes = sprite_.getGlobalBounds();
+            const sf::FloatRect limitesColisaoAntes = getLimites();
             const float larguraJogador = limitesAntes.width;
             const float alturaJogador = limitesAntes.height;
             posicao.x += direcaoHorizontal * VELOCIDADE_HORIZONTAL * tempoQuadro;
-            if (direcaoHorizontal != 0.0f)
-            {
-                olhandoParaEsquerda_ = direcaoHorizontal < 0.0f;
-            }
 
             std::size_t i;
             for (i = 0; i < solidos.size(); ++i)
@@ -163,6 +155,10 @@ namespace Entidades
                 {
                     continue;
                 }
+                if (limitesAntes.intersects(solidos[i]))
+                {
+                    continue;
+                }
                 if (direcaoHorizontal > 0.0f)
                 {
                     posicao.x = solidos[i].left - larguraJogador;
@@ -170,6 +166,54 @@ namespace Entidades
                 else if (direcaoHorizontal < 0.0f)
                 {
                     posicao.x = solidos[i].left + solidos[i].width;
+                }
+            }
+
+            for (i = 0; i < caixas.size(); ++i)
+            {
+                const float deslocamentoLimiteX =
+                    limitesColisaoAntes.left - limitesAntes.left;
+                const float deslocamentoLimiteY =
+                    limitesColisaoAntes.top - limitesAntes.top;
+                const sf::FloatRect limitesMovidos(
+                    posicao.x + deslocamentoLimiteX,
+                    posicao.y + deslocamentoLimiteY,
+                    limitesColisaoAntes.width,
+                    limitesColisaoAntes.height
+                );
+                if (!limitesMovidos.intersects(caixas[i]))
+                {
+                    continue;
+                }
+
+                if (limitesColisaoAntes.intersects(caixas[i]))
+                {
+                    const float centroJogadorAntes =
+                        limitesColisaoAntes.left +
+                        limitesColisaoAntes.width * 0.5f;
+                    const float centroCaixa =
+                        caixas[i].left + caixas[i].width * 0.5f;
+                    if ((direcaoHorizontal > 0.0f &&
+                         centroJogadorAntes >= centroCaixa) ||
+                        (direcaoHorizontal < 0.0f &&
+                         centroJogadorAntes <= centroCaixa))
+                    {
+                        continue;
+                    }
+                }
+
+                if (direcaoHorizontal > 0.0f)
+                {
+                    posicao.x =
+                        caixas[i].left -
+                        deslocamentoLimiteX -
+                        limitesColisaoAntes.width;
+                }
+                else if (direcaoHorizontal < 0.0f)
+                {
+                    posicao.x =
+                        caixas[i].left + caixas[i].width -
+                        deslocamentoLimiteX;
                 }
             }
 
@@ -183,7 +227,19 @@ namespace Entidades
             {
                 posicao.x = limiteDireito;
             }
+        }
 
+        float Jogador::atualizarMovimentoVertical(
+            const sf::Vector2f& posicao,
+            float tempoQuadro,
+            float larguraJogador,
+            float alturaJogador,
+            const std::vector<sf::FloatRect>& solidos,
+            const std::vector<sf::FloatRect>& plataformas,
+            const std::vector<sf::FloatRect>& caixas
+        )
+        {
+            std::size_t i;
             const bool teclaPuloPressionada =
                 sf::Keyboard::isKeyPressed(sf::Keyboard::Space) ||
                 sf::Keyboard::isKeyPressed(sf::Keyboard::W);
@@ -194,6 +250,10 @@ namespace Entidades
 
             const float posicaoYAnterior = posicao.y;
             const float baseAnterior = posicaoYAnterior + alturaJogador;
+            const float margemColisaoX = larguraJogador * 0.16f;
+            const float esquerdaColisaoX = posicao.x + margemColisaoX;
+            const float larguraColisaoX =
+                larguraJogador - margemColisaoX * 2.0f;
             velocidadeVertical_ += ACELERACAO_GRAVIDADE * tempoQuadro;
             float proximaPosicaoY = posicao.y + velocidadeVertical_ * tempoQuadro;
             estaNoChao_ = false;
@@ -205,8 +265,10 @@ namespace Entidades
                 for (i = 0; i < solidos.size(); ++i)
                 {
                     const bool sobrepoeHorizontalmente =
-                        posicao.x + larguraJogador > solidos[i].left &&
-                        posicao.x < solidos[i].left + solidos[i].width;
+                        esquerdaColisaoX + larguraColisaoX >
+                            solidos[i].left &&
+                        esquerdaColisaoX <
+                            solidos[i].left + solidos[i].width;
                     if (sobrepoeHorizontalmente &&
                         baseAnterior <= solidos[i].top + 2.0f &&
                         proximaPosicaoY + alturaJogador >= solidos[i].top &&
@@ -216,11 +278,27 @@ namespace Entidades
                         encontrouPiso = true;
                     }
                 }
+                for (i = 0; i < caixas.size(); ++i)
+                {
+                    const bool sobrepoeHorizontalmente =
+                        esquerdaColisaoX + larguraColisaoX > caixas[i].left &&
+                        esquerdaColisaoX < caixas[i].left + caixas[i].width;
+                    if (sobrepoeHorizontalmente &&
+                        baseAnterior <= caixas[i].top + 2.0f &&
+                        proximaPosicaoY + alturaJogador >= caixas[i].top &&
+                        (!encontrouPiso || caixas[i].top < topoColisao))
+                    {
+                        topoColisao = caixas[i].top;
+                        encontrouPiso = true;
+                    }
+                }
                 for (i = 0; i < plataformas.size(); ++i)
                 {
                     const bool sobrepoeHorizontalmente =
-                        posicao.x + larguraJogador > plataformas[i].left &&
-                        posicao.x < plataformas[i].left + plataformas[i].width;
+                        esquerdaColisaoX + larguraColisaoX >
+                            plataformas[i].left &&
+                        esquerdaColisaoX <
+                            plataformas[i].left + plataformas[i].width;
                     if (sobrepoeHorizontalmente &&
                         baseAnterior <= plataformas[i].top + 2.0f &&
                         proximaPosicaoY + alturaJogador >= plataformas[i].top &&
@@ -256,6 +334,22 @@ namespace Entidades
                         break;
                     }
                 }
+                for (i = 0; i < caixas.size(); ++i)
+                {
+                    const float baseCaixa =
+                        caixas[i].top + caixas[i].height;
+                    const bool sobrepoeHorizontalmente =
+                        esquerdaColisaoX + larguraColisaoX > caixas[i].left &&
+                        esquerdaColisaoX < caixas[i].left + caixas[i].width;
+                    if (sobrepoeHorizontalmente &&
+                        posicaoYAnterior >= baseCaixa - 2.0f &&
+                        proximaPosicaoY <= baseCaixa)
+                    {
+                        proximaPosicaoY = baseCaixa;
+                        velocidadeVertical_ = 0.0f;
+                        break;
+                    }
+                }
             }
 
             if (proximaPosicaoY < 0.0f)
@@ -266,7 +360,55 @@ namespace Entidades
                     velocidadeVertical_ = 0.0f;
                 }
             }
-            posicao.y = proximaPosicaoY;
+            return proximaPosicaoY;
+        }
+
+        void Jogador::atualizar(
+            float tempoQuadro,
+            float larguraNivel,
+            const std::vector<sf::FloatRect>& solidos,
+            const std::vector<sf::FloatRect>& plataformas,
+            const std::vector<sf::FloatRect>& caixas
+        )
+        {
+            float direcaoHorizontal = 0.0f;
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Left) ||
+                sf::Keyboard::isKeyPressed(sf::Keyboard::A))
+            {
+                direcaoHorizontal -= 1.0f;
+            }
+            if (sf::Keyboard::isKeyPressed(sf::Keyboard::Right) ||
+                sf::Keyboard::isKeyPressed(sf::Keyboard::D))
+            {
+                direcaoHorizontal += 1.0f;
+            }
+
+            sf::Vector2f posicao = sprite_.getPosition();
+            const sf::FloatRect limitesAntes = sprite_.getGlobalBounds();
+            const float larguraJogador = limitesAntes.width;
+            const float alturaJogador = limitesAntes.height;
+            if (direcaoHorizontal != 0.0f)
+            {
+                olhandoParaEsquerda_ = direcaoHorizontal < 0.0f;
+            }
+
+            atualizarMovimentoHorizontal(
+                posicao,
+                direcaoHorizontal,
+                tempoQuadro,
+                larguraNivel,
+                solidos,
+                caixas
+            );
+            posicao.y = atualizarMovimentoVertical(
+                posicao,
+                tempoQuadro,
+                larguraJogador,
+                alturaJogador,
+                solidos,
+                plataformas,
+                caixas
+            );
             sprite_.setPosition(posicao);
             x_ = posicao.x;
             y_ = posicao.y;

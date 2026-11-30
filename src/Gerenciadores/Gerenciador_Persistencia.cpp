@@ -2,9 +2,7 @@
 
 #include <algorithm>
 #include <fstream>
-#include <functional>
 #include <limits>
-#include <map>
 #include <sstream>
 
 namespace Gerenciadores
@@ -46,6 +44,171 @@ namespace Gerenciadores
             }
             return true;
         }
+
+        void normalizarRanking(std::vector<RegistroRanking>& ranking)
+        {
+            std::stable_sort(
+                ranking.begin(),
+                ranking.end(),
+                [](const RegistroRanking& primeiro,
+                   const RegistroRanking& segundo)
+                {
+                    return primeiro.pontos > segundo.pontos;
+                }
+            );
+            if (ranking.size() > 10)
+            {
+                ranking.resize(10);
+            }
+        }
+
+        bool lerEstadoJogo(std::istream& arquivo, EstadoJogo& estado)
+        {
+            EstadoJogo carregado;
+            std::string chave;
+            std::size_t quantidadeObjetos = 0;
+            bool encontrouVersao = false;
+            unsigned int versao = 0;
+            bool encontrouNome = false;
+            bool encontrouFase = false;
+            bool encontrouVidas = false;
+            bool encontrouPontos = false;
+            bool encontrouFrutas = false;
+            bool encontrouMoedas = false;
+            bool encontrouCheckpoint = false;
+            bool encontrouJogador = false;
+            bool encontrouPontoCheckpoint = false;
+            bool encontrouObjetos = false;
+            while (arquivo >> chave)
+            {
+                if (chave == "versao")
+                {
+                    if (encontrouVersao)
+                    {
+                        return false;
+                    }
+                    arquivo >> versao;
+                    if (versao == 0 || versao > VERSAO_ARQUIVO_JOGO)
+                    {
+                        return false;
+                    }
+                    encontrouVersao = true;
+                }
+                else if (chave == "nome")
+                {
+                    arquivo >> carregado.nomeJogador;
+                    encontrouNome = true;
+                }
+                else if (chave == "fase")
+                {
+                    arquivo >> carregado.fase;
+                    encontrouFase = true;
+                }
+                else if (chave == "vidas")
+                {
+                    arquivo >> carregado.vidas;
+                    encontrouVidas = true;
+                }
+                else if (chave == "pontos")
+                {
+                    arquivo >> carregado.pontos;
+                    encontrouPontos = true;
+                }
+                else if (chave == "frutas")
+                {
+                    arquivo >> carregado.frutasColetadas;
+                    encontrouFrutas = true;
+                }
+                else if (chave == "moedas")
+                {
+                    unsigned int moedasAntigas = 0;
+                    arquivo >> moedasAntigas;
+                    encontrouMoedas = true;
+                }
+                else if (chave == "checkpoint")
+                {
+                    unsigned int ativo = 0;
+                    arquivo >> ativo;
+                    if (ativo > 1)
+                    {
+                        return false;
+                    }
+                    carregado.checkpointAtivo = ativo != 0;
+                    encontrouCheckpoint = true;
+                }
+                else if (chave == "jogador")
+                {
+                    arquivo >> carregado.jogadorX >> carregado.jogadorY;
+                    encontrouJogador = true;
+                }
+                else if (chave == "ponto_checkpoint")
+                {
+                    arquivo >> carregado.checkpointX >> carregado.checkpointY;
+                    encontrouPontoCheckpoint = true;
+                }
+                else if (chave == "objeto")
+                {
+                    if (encontrouObjetos)
+                    {
+                        return false;
+                    }
+                    arquivo >> quantidadeObjetos;
+                    if (quantidadeObjetos > LIMITE_OBJETOS)
+                    {
+                        return false;
+                    }
+                    carregado.objetos.reserve(quantidadeObjetos);
+                    for (std::size_t i = 0; i < quantidadeObjetos; ++i)
+                    {
+                        PosicaoObjeto objeto;
+                        unsigned int ativo = 0;
+                        arquivo >> objeto.tipo >> objeto.indice >> objeto.x
+                                >> objeto.y;
+                        if (versao >= 2)
+                        {
+                            arquivo >> objeto.tempo;
+                        }
+                        arquivo >> ativo;
+                        if (!arquivo || ativo > 1)
+                        {
+                            return false;
+                        }
+                        objeto.ativo = ativo != 0;
+                        carregado.objetos.push_back(objeto);
+                    }
+                    encontrouObjetos = true;
+                }
+                else
+                {
+                    return false;
+                }
+
+                if (!arquivo)
+                {
+                    return false;
+                }
+            }
+
+            if (!arquivo.eof() ||
+                !encontrouNome ||
+                !encontrouFase ||
+                !encontrouVidas ||
+                !encontrouPontos ||
+                !encontrouFrutas ||
+                (versao == 3 && !encontrouMoedas) ||
+                !encontrouCheckpoint ||
+                !encontrouJogador ||
+                !encontrouPontoCheckpoint ||
+                !encontrouObjetos ||
+                !estadoValido(carregado))
+            {
+                return false;
+            }
+
+            estado = carregado;
+            return true;
+        }
+
     }
 
     bool PosicaoObjeto::operator==(const PosicaoObjeto& outro) const
@@ -119,150 +282,7 @@ namespace Gerenciadores
         {
             return false;
         }
-
-        EstadoJogo carregado;
-        std::string chave;
-        std::size_t quantidadeObjetos = 0;
-        bool encontrouVersao = false;
-        unsigned int versao = 0;
-        bool encontrouNome = false;
-        bool encontrouFase = false;
-        bool encontrouVidas = false;
-        bool encontrouPontos = false;
-        bool encontrouFrutas = false;
-        bool encontrouMoedas = false;
-        bool encontrouCheckpoint = false;
-        bool encontrouJogador = false;
-        bool encontrouPontoCheckpoint = false;
-        bool encontrouObjetos = false;
-        while (arquivo >> chave)
-        {
-            if (chave == "versao")
-            {
-                if (encontrouVersao)
-                {
-                    return false;
-                }
-                arquivo >> versao;
-                if (versao == 0 || versao > VERSAO_ARQUIVO_JOGO)
-                {
-                    return false;
-                }
-                encontrouVersao = true;
-            }
-            else if (chave == "nome")
-            {
-                arquivo >> carregado.nomeJogador;
-                encontrouNome = true;
-            }
-            else if (chave == "fase")
-            {
-                arquivo >> carregado.fase;
-                encontrouFase = true;
-            }
-            else if (chave == "vidas")
-            {
-                arquivo >> carregado.vidas;
-                encontrouVidas = true;
-            }
-            else if (chave == "pontos")
-            {
-                arquivo >> carregado.pontos;
-                encontrouPontos = true;
-            }
-            else if (chave == "frutas")
-            {
-                arquivo >> carregado.frutasColetadas;
-                encontrouFrutas = true;
-            }
-            else if (chave == "moedas")
-            {
-                unsigned int moedasAntigas = 0;
-                arquivo >> moedasAntigas;
-                encontrouMoedas = true;
-            }
-            else if (chave == "checkpoint")
-            {
-                unsigned int ativo = 0;
-                arquivo >> ativo;
-                if (ativo > 1)
-                {
-                    return false;
-                }
-                carregado.checkpointAtivo = ativo != 0;
-                encontrouCheckpoint = true;
-            }
-            else if (chave == "jogador")
-            {
-                arquivo >> carregado.jogadorX >> carregado.jogadorY;
-                encontrouJogador = true;
-            }
-            else if (chave == "ponto_checkpoint")
-            {
-                arquivo >> carregado.checkpointX >> carregado.checkpointY;
-                encontrouPontoCheckpoint = true;
-            }
-            else if (chave == "objeto")
-            {
-                if (encontrouObjetos)
-                {
-                    return false;
-                }
-                arquivo >> quantidadeObjetos;
-                if (quantidadeObjetos > LIMITE_OBJETOS)
-                {
-                    return false;
-                }
-                carregado.objetos.reserve(quantidadeObjetos);
-                for (std::size_t i = 0; i < quantidadeObjetos; ++i)
-                {
-                    PosicaoObjeto objeto;
-                    unsigned int ativo = 0;
-                    arquivo >> objeto.tipo >> objeto.indice >> objeto.x
-                            >> objeto.y;
-                    if (versao >= 2)
-                    {
-                        arquivo >> objeto.tempo;
-                    }
-                    arquivo >> ativo;
-                    if (!arquivo || ativo > 1)
-                    {
-                        return false;
-                    }
-                    objeto.ativo = ativo != 0;
-                    carregado.objetos.push_back(objeto);
-                }
-                encontrouObjetos = true;
-            }
-            else
-            {
-                return false;
-            }
-
-            if (!arquivo)
-            {
-                return false;
-            }
-        }
-
-        if (!arquivo.eof() ||
-            !encontrouNome ||
-            !encontrouFase ||
-            !encontrouVidas ||
-            !encontrouPontos ||
-            !encontrouFrutas ||
-            (versao == 3 && !encontrouMoedas) ||
-            !encontrouCheckpoint ||
-            !encontrouJogador ||
-            !encontrouPontoCheckpoint ||
-            !encontrouObjetos ||
-            !estadoValido(carregado))
-        {
-            return false;
-        }
-
-        estado = carregado;
-        return true;
+        return lerEstadoJogo(arquivo, estado);
     }
 
     bool Gerenciador_Persistencia::salvarPontuacao(
@@ -272,33 +292,20 @@ namespace Gerenciadores
     {
         std::vector<RegistroRanking> registros;
         carregarRanking(registros);
-        std::multimap<int, std::string, std::greater<int> > ranking;
-        for (std::size_t i = 0; i < registros.size(); ++i)
-        {
-            ranking.insert(
-                std::make_pair(registros[i].pontos, registros[i].nome)
-            );
-        }
-        ranking.insert(
-            std::make_pair(pontos, nome.empty() ? "JOGADOR" : nome)
-        );
+        RegistroRanking novoRegistro;
+        novoRegistro.nome = nome.empty() ? "JOGADOR" : nome;
+        novoRegistro.pontos = pontos;
+        registros.push_back(novoRegistro);
+        normalizarRanking(registros);
 
         std::ofstream arquivo(caminhoRanking().c_str(), std::ios::trunc);
         if (!arquivo)
         {
             return false;
         }
-        std::multimap<int, std::string, std::greater<int> >::const_iterator it =
-            ranking.begin();
-        unsigned int quantidade = 0;
-        while (it != ranking.end() && quantidade < 10)
+        for (std::size_t i = 0; i < registros.size(); ++i)
         {
-            RegistroRanking registro;
-            registro.nome = it->second;
-            registro.pontos = it->first;
-            arquivo << registro << '\n';
-            ++it;
-            ++quantidade;
+            arquivo << registros[i] << '\n';
         }
         arquivo.flush();
         return arquivo.good();
@@ -340,24 +347,7 @@ namespace Gerenciadores
             return false;
         }
 
-        std::multimap<int, std::string, std::greater<int> > ordenado;
-        for (std::size_t i = 0; i < ranking.size(); ++i)
-        {
-            ordenado.insert(
-                std::make_pair(ranking[i].pontos, ranking[i].nome)
-            );
-        }
-        ranking.clear();
-        std::multimap<int, std::string, std::greater<int> >::const_iterator it =
-            ordenado.begin();
-        while (it != ordenado.end() && ranking.size() < 10)
-        {
-            RegistroRanking registro;
-            registro.nome = it->second;
-            registro.pontos = it->first;
-            ranking.push_back(registro);
-            ++it;
-        }
+        normalizarRanking(ranking);
         return true;
     }
 }

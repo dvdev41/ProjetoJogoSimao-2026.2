@@ -114,6 +114,25 @@ int main()
     assert(ranking[0].pontos == 110);
     assert(ranking[9].pontos == 20);
 
+    std::ofstream arquivoEmpates("ranking.txt", std::ios::trunc);
+    for (unsigned int indice = 0; indice < 12; ++indice)
+    {
+        arquivoEmpates
+            << "J" << static_cast<char>('A' + indice) << ' '
+            << (indice < 3 ? 100 : 100 - static_cast<int>(indice)) << '\n';
+    }
+    arquivoEmpates.close();
+
+    assert(persistencia.carregarRanking(ranking));
+    assert(ranking.size() == 10);
+    assert(ranking[0].nome == "JA");
+    assert(ranking[1].nome == "JB");
+    assert(ranking[2].nome == "JC");
+
+    assert(persistencia.salvarPontuacao("JD", 100));
+    assert(persistencia.carregarRanking(ranking));
+    assert(ranking[3].nome == "JD");
+
     std::remove("savegame.txt");
     std::remove("ranking.txt");
     return 0;

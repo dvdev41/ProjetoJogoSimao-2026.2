@@ -76,6 +76,13 @@ namespace Fases
             float velocidadeX;
             float tempoAnimacao;
             float deslocamentoJogadorX;
+            float centroX;
+            float centroY;
+            float raio;
+            float angulo;
+            float anguloInicial;
+            float velocidadeAngular;
+            bool circular;
             bool jogadorEmCima;
         };
 
@@ -96,6 +103,9 @@ namespace Fases
             float posicaoBaseY;
             bool ativo;
             bool boss;
+            bool aguardandoChefeAnterior;
+            bool patrulhando;
+            bool podePular;
             bool olhandoParaEsquerda;
         };
 
@@ -108,6 +118,23 @@ namespace Fases
             unsigned int quadro;
             bool doJogador;
             bool ativo;
+        };
+
+        struct Comandos
+        {
+            sf::Vector2f posicaoClique;
+            bool enter;
+            bool espaco;
+            bool escape;
+            bool reiniciar;
+            bool voltarMenu;
+            bool atirar;
+            bool fase1;
+            bool fase2;
+            bool tecla3;
+            bool salvar;
+            bool carregar;
+            bool clicou;
         };
 
         Entidades::Personagens::Jogador sapoNinja_;
@@ -179,6 +206,8 @@ namespace Fases
     void carregarTextura(sf::Texture& textura, const std::string& caminho);
     void carregarAssets();
     void construirFase();
+    void construirGeometriaFase();
+    void construirObjetosFase();
     void adicionarTile(
         unsigned int colunaAtlas,
         unsigned int linhaAtlas,
@@ -225,6 +254,13 @@ namespace Fases
         float y,
         float distancia
     );
+    void adicionarPlataformaCircular(
+        unsigned int fase,
+        float centroX,
+        float centroY,
+        float raio,
+        float anguloInicial
+    );
     void adicionarInimigo(
         unsigned int tipo,
         unsigned int fase,
@@ -233,6 +269,11 @@ namespace Fases
     );
 
     void reiniciarFase();
+    Comandos capturarComandos();
+    bool atualizarEstadosDeMenu(const Comandos& comandos);
+    bool atualizarPausa(const Comandos& comandos);
+    bool atualizarResultado(const Comandos& comandos);
+    void atualizarPartida(float tempoQuadro, const Comandos& comandos);
     void atualizarAnimacoes(float tempoQuadro);
     void atualizarCaixas(float tempoQuadro);
     void atualizarFrutas(float tempoQuadro);
