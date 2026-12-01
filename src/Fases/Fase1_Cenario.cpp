@@ -7,8 +7,37 @@ namespace Fases
 {
     using namespace Fase1Detalhes;
 
+    namespace
+    {
+        std::vector<float> sortearLocaisObrigatorios(
+            const std::vector<float>& candidatas,
+            unsigned int quantidade,
+            float distanciaMinima,
+            const std::vector<float>& ocupadas,
+            std::mt19937& gerador
+        )
+        {
+            std::vector<float> selecionadas;
+            if (!sortearPosicoes(
+                    candidatas,
+                    quantidade,
+                    distanciaMinima,
+                    ocupadas,
+                    gerador,
+                    selecionadas
+                ))
+            {
+                throw std::runtime_error(
+                    "Nao ha posicoes suficientes para gerar a fase."
+                );
+            }
+            return selecionadas;
+        }
+    }
+
 void Fase1::construirFase()
 {
+    geradorAleatorio_.seed(sementeAleatoria_);
     larguraNivel_ = LARGURA_NIVEL_TILES * TAMANHO_TILE;
 
     tiles_.clear();
@@ -82,6 +111,7 @@ void Fase1::construirGeometriaFase()
             9.0f * TAMANHO_TILE,
             9.0f * TAMANHO_TILE
         );
+        adicionarPlataformasExtrasAleatorias();
     }
     else
     {
@@ -111,6 +141,59 @@ void Fase1::construirGeometriaFase()
             168.0f,
             1.5f * PI
         );
+        adicionarPlataformasExtrasAleatorias();
+    }
+}
+
+void Fase1::adicionarPlataformasExtrasAleatorias()
+{
+    struct CandidataPlataforma
+    {
+        unsigned int inicio;
+        unsigned int fim;
+        unsigned int linha;
+    };
+
+    std::vector<CandidataPlataforma> candidatas;
+    if (faseSelecionada_ == 1)
+    {
+        const CandidataPlataforma opcoes[] = {
+            {8, 10, 8},
+            {31, 34, 8},
+            {36, 39, 7},
+            {43, 46, 8},
+            {70, 73, 8}
+        };
+        candidatas.assign(opcoes, opcoes + 5);
+    }
+    else
+    {
+        const CandidataPlataforma opcoes[] = {
+            {51, 54, 8},
+            {58, 61, 7},
+            {66, 69, 8},
+            {72, 75, 7}
+        };
+        candidatas.assign(opcoes, opcoes + 4);
+    }
+
+    std::shuffle(
+        candidatas.begin(),
+        candidatas.end(),
+        geradorAleatorio_
+    );
+    const unsigned int quantidade = sortearQuantidade(
+        geradorAleatorio_,
+        3,
+        static_cast<unsigned int>(candidatas.size())
+    );
+    for (unsigned int i = 0; i < quantidade; ++i)
+    {
+        adicionarPlataforma(
+            candidatas[i].inicio,
+            candidatas[i].fim,
+            candidatas[i].linha
+        );
     }
 }
 
@@ -118,12 +201,6 @@ void Fase1::construirObjetosFase()
 {
     if (faseSelecionada_ == 1)
     {
-        adicionarCaixa(5, LINHA_CHAO, 0);
-        adicionarCaixa(21, LINHA_CHAO, 1);
-        adicionarCaixa(43, LINHA_CHAO, 2);
-        adicionarCaixa(54, LINHA_CHAO, 0);
-        adicionarCaixa(73, LINHA_CHAO, 1);
-
         adicionarFruta(3, 6, 2);
         adicionarFruta(12, 6, 0);
         adicionarFruta(20, 6, 6);
@@ -136,122 +213,101 @@ void Fase1::construirObjetosFase()
         adicionarFruta(65, 7, 0);
         adicionarFruta(69, 9, 6);
 
-        adicionarInimigo(INIMIGO_MASK, 0, 17.0f * TAMANHO_TILE, false);
-        adicionarInimigo(INIMIGO_MASK, 0, 48.0f * TAMANHO_TILE, false);
-        adicionarInimigo(INIMIGO_MASK, 0, 62.0f * TAMANHO_TILE, false);
-        adicionarInimigo(INIMIGO_ROSA, 1, 78.0f * TAMANHO_TILE, true);
-        adicionarInimigo(INIMIGO_ROSA, 1, 82.0f * TAMANHO_TILE, true);
-        inimigos_.back().aguardandoChefeAnterior = true;
-        inimigos_.back().ativo = false;
-        inimigos_.back().limiteDireita =
+        std::vector<float> posicoesOcupadas;
+        posicoesOcupadas.push_back(pontoInicial_.x);
+        posicoesOcupadas.push_back(checkpoint_.getPosition().x);
+        posicoesOcupadas.push_back(saida_.getPosition().x);
+
+        std::vector<float> candidatasCaixas;
+        adicionarCandidatosDeColuna(candidatasCaixas, 8, 12);
+        adicionarCandidatosDeColuna(candidatasCaixas, 16, 30);
+        adicionarCandidatosDeColuna(candidatasCaixas, 41, 47);
+        adicionarCandidatosDeColuna(candidatasCaixas, 50, 66);
+        const unsigned int quantidadeCaixas =
+            sortearQuantidade(geradorAleatorio_, 3, 5);
+        const std::vector<float> posicoesCaixas = sortearLocaisObrigatorios(
+            candidatasCaixas,
+            quantidadeCaixas,
+            2.5f * TAMANHO_TILE,
+            posicoesOcupadas,
+            geradorAleatorio_
+        );
+        for (std::size_t i = 0; i < posicoesCaixas.size(); ++i)
+        {
+            adicionarCaixa(
+                posicoesCaixas[i] / TAMANHO_TILE,
+                LINHA_CHAO,
+                sortearQuantidade(geradorAleatorio_, 0, 2)
+            );
+            posicoesOcupadas.push_back(posicoesCaixas[i]);
+        }
+
+        std::vector<float> candidatasMask;
+        adicionarCandidatosDeColuna(candidatasMask, 16, 30);
+        adicionarCandidatosDeColuna(candidatasMask, 41, 47);
+        adicionarCandidatosDeColuna(candidatasMask, 50, 66);
+        const unsigned int quantidadeMask =
+            sortearQuantidade(geradorAleatorio_, 3, 5);
+        const std::vector<float> posicoesMask = sortearLocaisObrigatorios(
+            candidatasMask,
+            quantidadeMask,
+            2.5f * TAMANHO_TILE,
+            posicoesOcupadas,
+            geradorAleatorio_
+        );
+        for (std::size_t i = 0; i < posicoesMask.size(); ++i)
+        {
+            adicionarInimigo(INIMIGO_MASK, 0, posicoesMask[i], false);
+            posicoesOcupadas.push_back(posicoesMask[i]);
+        }
+
+        std::vector<float> candidatasChefes;
+        adicionarCandidatosDeColuna(candidatasChefes, 73, 83);
+        const unsigned int quantidadeChefes =
+            sortearQuantidade(geradorAleatorio_, 3, 4);
+        const std::vector<float> posicoesChefes = sortearLocaisObrigatorios(
+            candidatasChefes,
+            quantidadeChefes,
+            1.5f * TAMANHO_TILE,
+            posicoesOcupadas,
+            geradorAleatorio_
+        );
+        for (std::size_t i = 0; i < posicoesChefes.size(); ++i)
+        {
+            adicionarInimigo(
+                INIMIGO_ROSA,
+                1,
+                posicoesChefes[i],
+                true
+            );
+            posicoesOcupadas.push_back(posicoesChefes[i]);
+            if (i > 0)
+            {
+                inimigos_.back()->aguardandoChefeAnterior = true;
+                inimigos_.back()->ativo = false;
+            }
+        }
+        inimigos_.back()->limiteEsquerda = 73.0f * TAMANHO_TILE;
+        inimigos_.back()->limiteDireita =
             saida_.getPosition().x -
-            inimigos_.back().sprite.getGlobalBounds().width;
-        inimigos_.back().limiteEsquerda =
-            78.0f * TAMANHO_TILE;
-
-        adicionarPerigo(
-            texturaFogo_,
-            9.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - 80.0f,
-            16,
-            32,
-            3,
-            2.5f,
-            0.12f
+            inimigos_.back()->sprite.getGlobalBounds().width;
+        std::vector<float> posicoesPerigos;
+        posicoesPerigos.push_back(pontoInicial_.x);
+        posicoesPerigos.push_back(checkpoint_.getPosition().x);
+        posicoesPerigos.push_back(saida_.getPosition().x);
+        adicionarPerigosAleatorios(
+            FogoAleatorio,
+            posicoesOcupadas,
+            posicoesPerigos
         );
-        adicionarPerigo(
-            texturaSerra_,
-            25.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - 48.0f,
-            38,
-            38,
-            8,
-            1.25f,
-            0.08f
-        );
-        adicionarPerigo(
-            texturaEspinhos_,
-            16.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - TAMANHO_TILE,
-            16,
-            16,
-            1,
-            3.0f,
-            0.1f
-        );
-        adicionarPerigo(
-            texturaFogo_,
-            58.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - 80.0f,
-            16,
-            32,
-            3,
-            2.5f,
-            0.12f
-        );
-        adicionarPerigo(
-            texturaSerra_,
-            67.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - 48.0f,
-            38,
-            38,
-            8,
-            1.25f,
-            0.08f
-        );
-        adicionarPerigo(
-            texturaEspinhos_,
-            71.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - TAMANHO_TILE,
-            16,
-            16,
-            1,
-            3.0f,
-            0.1f
-        );
-
-        adicionarPerigo(
-            texturaBolaEspinhos_,
-            15.0f * TAMANHO_TILE,
-            3.0f * TAMANHO_TILE,
-            28,
-            28,
-            1,
-            1.5f,
-            0.1f
-        );
-        perigos_.back().balanca = true;
-        perigos_.back().amplitudeBalanco = 0.65f;
-        perigos_.back().ancora = sf::Vector2f(
-            16.0f * TAMANHO_TILE,
-            1.0f * TAMANHO_TILE
-        );
-        adicionarPerigo(
-            texturaBolaEspinhos_,
-            45.0f * TAMANHO_TILE,
-            3.0f * TAMANHO_TILE,
-            28,
-            28,
-            1,
-            1.5f,
-            0.1f
-        );
-        perigos_.back().balanca = true;
-        perigos_.back().amplitudeBalanco = 0.65f;
-        perigos_.back().ancora = sf::Vector2f(
-            46.0f * TAMANHO_TILE,
-            1.0f * TAMANHO_TILE
+        adicionarPerigosAleatorios(
+            EspinhosAleatorios,
+            posicoesOcupadas,
+            posicoesPerigos
         );
     }
     else
     {
-        adicionarCaixa(5, LINHA_CHAO, 1);
-        adicionarCaixa(18, LINHA_CHAO, 2);
-        adicionarCaixa(31, LINHA_CHAO, 0);
-        adicionarCaixa(44, LINHA_CHAO, 1);
-        adicionarCaixa(66, LINHA_CHAO, 2);
-        adicionarCaixa(78, LINHA_CHAO, 0);
-
         adicionarFruta(4, 6, 4);
         adicionarFruta(10, 5, 1);
         adicionarFruta(17, 5, 3);
@@ -264,85 +320,70 @@ void Fase1::construirObjetosFase()
         adicionarFruta(72, 7, 4);
         adicionarFruta(80, 6, 3);
 
-        adicionarInimigo(INIMIGO_MASK, 0, 15.0f * TAMANHO_TILE, false);
-        adicionarInimigo(INIMIGO_MASK, 0, 40.0f * TAMANHO_TILE, false);
-        adicionarInimigo(INIMIGO_MASK, 0, 69.0f * TAMANHO_TILE, false);
-        adicionarInimigo(INIMIGO_AZUL, 2, 76.0f * TAMANHO_TILE, true);
-        adicionarInimigo(INIMIGO_AZUL, 2, 80.0f * TAMANHO_TILE, true);
-        adicionarInimigo(INIMIGO_AZUL, 2, 84.0f * TAMANHO_TILE, true);
-        inimigos_.back().podePular = false;
+        std::vector<float> posicoesOcupadas;
+        posicoesOcupadas.push_back(pontoInicial_.x);
+        posicoesOcupadas.push_back(checkpoint_.getPosition().x);
+        posicoesOcupadas.push_back(saida_.getPosition().x);
 
-        adicionarPerigo(
-            texturaSerra_,
-            21.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - 48.0f,
-            38,
-            38,
-            8,
-            1.25f,
-            0.08f
+        std::vector<float> candidatasMask;
+        adicionarCandidatosDeColuna(candidatasMask, 13, 24);
+        adicionarCandidatosDeColuna(candidatasMask, 27, 39);
+        adicionarCandidatosDeColuna(candidatasMask, 42, 57);
+        adicionarCandidatosDeColuna(candidatasMask, 66, 73);
+        const unsigned int quantidadeMask =
+            sortearQuantidade(geradorAleatorio_, 3, 5);
+        const std::vector<float> posicoesMask = sortearLocaisObrigatorios(
+            candidatasMask,
+            quantidadeMask,
+            1.5f * TAMANHO_TILE,
+            posicoesOcupadas,
+            geradorAleatorio_
         );
-        adicionarPerigo(
-            texturaEspinhos_,
-            34.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - TAMANHO_TILE,
-            16,
-            16,
-            1,
-            3.0f,
-            0.1f
+        for (std::size_t i = 0; i < posicoesMask.size(); ++i)
+        {
+            adicionarInimigo(
+                INIMIGO_MASK,
+                0,
+                posicoesMask[i],
+                false
+            );
+            posicoesOcupadas.push_back(posicoesMask[i]);
+        }
+
+        std::vector<float> candidatasChefes;
+        adicionarCandidatosDeColuna(candidatasChefes, 76, 83);
+        const unsigned int quantidadeChefes =
+            sortearQuantidade(geradorAleatorio_, 3, 4);
+        const std::vector<float> posicoesChefes = sortearLocaisObrigatorios(
+            candidatasChefes,
+            quantidadeChefes,
+            1.5f * TAMANHO_TILE,
+            posicoesOcupadas,
+            geradorAleatorio_
         );
-        adicionarPerigo(
-            texturaSerra_,
-            56.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - 48.0f,
-            38,
-            38,
-            8,
-            1.25f,
-            0.08f
+        for (std::size_t i = 0; i < posicoesChefes.size(); ++i)
+        {
+            adicionarInimigo(
+                INIMIGO_AZUL,
+                2,
+                posicoesChefes[i],
+                true
+            );
+            posicoesOcupadas.push_back(posicoesChefes[i]);
+        }
+        std::vector<float> posicoesPerigos;
+        posicoesPerigos.push_back(pontoInicial_.x);
+        posicoesPerigos.push_back(checkpoint_.getPosition().x);
+        posicoesPerigos.push_back(saida_.getPosition().x);
+        adicionarPerigosAleatorios(
+            SerraAleatoria,
+            posicoesOcupadas,
+            posicoesPerigos
         );
-        adicionarPerigo(
-            texturaEspinhos_,
-            71.0f * TAMANHO_TILE,
-            LINHA_CHAO * TAMANHO_TILE - TAMANHO_TILE,
-            16,
-            16,
-            1,
-            3.0f,
-            0.1f
-        );
-        adicionarPerigo(
-            texturaBolaEspinhos_,
-            25.0f * TAMANHO_TILE,
-            3.0f * TAMANHO_TILE,
-            28,
-            28,
-            1,
-            1.5f,
-            0.1f
-        );
-        perigos_.back().balanca = true;
-        perigos_.back().amplitudeBalanco = 0.75f;
-        perigos_.back().ancora = sf::Vector2f(
-            26.0f * TAMANHO_TILE,
-            1.0f * TAMANHO_TILE
-        );
-        adicionarPerigo(
-            texturaBolaEspinhos_,
-            58.0f * TAMANHO_TILE,
-            4.0f * TAMANHO_TILE,
-            28,
-            28,
-            1,
-            1.5f,
-            0.1f
-        );
-        perigos_.back().balanca = true;
-        perigos_.back().amplitudeBalanco = 0.75f;
-        perigos_.back().ancora = sf::Vector2f(
-            59.0f * TAMANHO_TILE,
-            1.5f * TAMANHO_TILE
+        adicionarPerigosAleatorios(
+            BolaEspinhosAleatoria,
+            posicoesOcupadas,
+            posicoesPerigos
         );
     }
 }
@@ -482,7 +523,7 @@ float Fase1::obterAlturaSuperficie(float x) const
 }
 
 void Fase1::adicionarCaixa(
-    unsigned int coluna,
+    float coluna,
     unsigned int linha,
     unsigned int tipo
 )
@@ -633,33 +674,178 @@ void Fase1::adicionarInimigo(
     bool boss
 )
 {
-    Inimigo inimigo;
-    inimigo.tipo = tipo;
-    inimigo.fase = fase;
-    inimigo.vidasMaximas = boss ? (tipo == INIMIGO_ROSA ? 7 : 9) : 3;
-    inimigo.vidas = inimigo.vidasMaximas;
-    inimigo.quadro = 0;
-    inimigo.limiteEsquerda = x - (boss ? 1.5f : 1.0f) * TAMANHO_TILE;
-    inimigo.limiteDireita = x + (boss ? 1.5f : 1.0f) * TAMANHO_TILE;
-    inimigo.velocidadeVertical = 0.0f;
-    inimigo.tempoAnimacao = 0.0f;
-    inimigo.tempoPulo = 0.0f;
-    inimigo.tempoDisparo = 0.0f;
-    inimigo.posicaoBaseY = 0.0f;
-    inimigo.ativo = true;
-    inimigo.boss = boss;
-    inimigo.aguardandoChefeAnterior = false;
-    inimigo.patrulhando = false;
-    inimigo.podePular = boss;
-    inimigo.olhandoParaEsquerda = false;
-    inimigo.sprite.setTexture(texturasInimigosParados_[tipo]);
-    inimigo.sprite.setTextureRect(sf::IntRect(0, 0, 32, 32));
-    inimigo.sprite.setScale(2.0f, 2.0f);
-    const sf::FloatRect limites = inimigo.sprite.getGlobalBounds();
-    inimigo.posicaoBaseY =
+    std::unique_ptr<Entidades::Personagens::Inimigo> inimigo;
+    if (!boss)
+    {
+        inimigo.reset(new Entidades::Personagens::InimigoMaskDude(x));
+    }
+    else if (tipo == INIMIGO_ROSA)
+    {
+        inimigo.reset(new Entidades::Personagens::ChefePinkMan(x, fase));
+    }
+    else
+    {
+        inimigo.reset(new Entidades::Personagens::ChefeVirtualGuy(x, fase));
+    }
+    inimigo->limiteEsquerda =
+        x - (boss ? 1.5f : 1.0f) * TAMANHO_TILE;
+    inimigo->limiteDireita =
+        x + (boss ? 1.5f : 1.0f) * TAMANHO_TILE;
+    inimigo->sprite.setTexture(texturasInimigosParados_[tipo]);
+    inimigo->sprite.setTextureRect(sf::IntRect(0, 0, 32, 32));
+    const sf::FloatRect limites = inimigo->sprite.getGlobalBounds();
+    inimigo->posicaoBaseY =
         obterAlturaSuperficie(x + limites.width * 0.5f) - limites.height;
-    inimigo.sprite.setPosition(x, inimigo.posicaoBaseY);
-    inimigos_.push_back(inimigo);
+    inimigo->definirPosicao(sf::Vector2f(x, inimigo->posicaoBaseY));
+    inimigos_.push_back(std::move(inimigo));
+}
+
+void Fase1::adicionarPerigosAleatorios(
+    TipoPerigoAleatorio tipo,
+    std::vector<float>& posicoesOcupadas,
+    std::vector<float>& posicoesPerigos
+)
+{
+    std::vector<float> candidatas;
+    if (faseSelecionada_ == 1)
+    {
+        adicionarCandidatosDeColuna(candidatas, 8, 12);
+        adicionarCandidatosDeColuna(candidatas, 16, 30);
+        adicionarCandidatosDeColuna(candidatas, 41, 47);
+        adicionarCandidatosDeColuna(candidatas, 50, 66);
+        adicionarCandidatosDeColuna(candidatas, 69, 78);
+    }
+    else if (tipo == BolaEspinhosAleatoria)
+    {
+        adicionarCandidatosDeColuna(candidatas, 13, 25);
+        adicionarCandidatosDeColuna(candidatas, 27, 40);
+        adicionarCandidatosDeColuna(candidatas, 42, 58);
+    }
+    else
+    {
+        adicionarCandidatosDeColuna(candidatas, 13, 25);
+        adicionarCandidatosDeColuna(candidatas, 27, 40);
+        adicionarCandidatosDeColuna(candidatas, 42, 58);
+        adicionarCandidatosDeColuna(candidatas, 65, 75);
+    }
+
+    for (std::size_t i = candidatas.size(); i > 0; --i)
+    {
+        bool pertoDeFruta = false;
+        for (std::size_t j = 0; j < frutas_.size(); ++j)
+        {
+            if (std::abs(
+                    candidatas[i - 1] -
+                    frutas_[j].sprite.getPosition().x
+                ) < TAMANHO_TILE)
+            {
+                pertoDeFruta = true;
+                break;
+            }
+        }
+        if (pertoDeFruta)
+        {
+            candidatas.erase(candidatas.begin() + (i - 1));
+        }
+    }
+
+    const unsigned int quantidade =
+        sortearQuantidade(geradorAleatorio_, 3, 5);
+    const float distanciaMinima =
+        tipo == BolaEspinhosAleatoria
+            ? 2.5f * TAMANHO_TILE
+            : 1.5f * TAMANHO_TILE;
+    std::vector<float> posicoes;
+    if (!sortearPosicoes(
+            candidatas,
+            quantidade,
+            distanciaMinima,
+            posicoesOcupadas,
+            geradorAleatorio_,
+            posicoes
+        ) &&
+        !sortearPosicoes(
+            candidatas,
+            quantidade,
+            distanciaMinima,
+            posicoesPerigos,
+            geradorAleatorio_,
+            posicoes
+        ))
+    {
+        throw std::runtime_error(
+            "Nao ha posicoes suficientes para gerar os perigos da fase."
+        );
+    }
+
+    for (std::size_t i = 0; i < posicoes.size(); ++i)
+    {
+        const float x = posicoes[i];
+        const float superficie = obterAlturaSuperficie(
+            x + 0.5f * TAMANHO_TILE
+        );
+        if (tipo == FogoAleatorio)
+        {
+            adicionarPerigo(
+                texturaFogo_,
+                x,
+                superficie - 80.0f,
+                16,
+                32,
+                3,
+                2.5f,
+                0.12f
+            );
+        }
+        else if (tipo == EspinhosAleatorios)
+        {
+            adicionarPerigo(
+                texturaEspinhos_,
+                x,
+                superficie - TAMANHO_TILE,
+                16,
+                16,
+                1,
+                3.0f,
+                0.1f
+            );
+        }
+        else if (tipo == SerraAleatoria)
+        {
+            adicionarPerigo(
+                texturaSerra_,
+                x,
+                superficie - 48.0f,
+                38,
+                38,
+                8,
+                1.25f,
+                0.08f
+            );
+        }
+        else
+        {
+            adicionarPerigo(
+                texturaBolaEspinhos_,
+                x,
+                3.0f * TAMANHO_TILE,
+                28,
+                28,
+                1,
+                1.5f,
+                0.1f
+            );
+            Perigo& perigo = perigos_.back();
+            perigo.balanca = true;
+            perigo.amplitudeBalanco = 0.75f;
+            perigo.ancora = sf::Vector2f(
+                x + TAMANHO_TILE,
+                1.0f * TAMANHO_TILE
+            );
+        }
+        posicoesOcupadas.push_back(x);
+        posicoesPerigos.push_back(x);
+    }
 }
 
 void Fase1::adicionarPerigo(

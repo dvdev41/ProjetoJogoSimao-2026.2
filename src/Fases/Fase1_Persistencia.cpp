@@ -17,6 +17,7 @@ bool Fase1::salvarJogo()
     Gerenciadores::EstadoJogo estado;
     estado.nomeJogador = nomeJogador_.empty() ? "JOGADOR" : nomeJogador_;
     estado.fase = faseSelecionada_;
+    estado.sementeAleatoria = sementeAleatoria_;
     estado.vidas = static_cast<unsigned int>(sapoNinja_.getVidas());
     estado.pontos = sapoNinja_.getPontos();
     estado.frutasColetadas = frutasColetadas_;
@@ -57,6 +58,52 @@ bool Fase1::salvarJogo()
         objeto.ativo = true;
         estado.objetos.push_back(objeto);
     }
+    for (std::size_t i = 0; i < inimigos_.size(); ++i)
+    {
+        Gerenciadores::PosicaoObjeto objeto;
+        objeto.tipo = "inimigo";
+        objeto.indice = static_cast<unsigned int>(i);
+        objeto.x = inimigos_[i]->sprite.getPosition().x;
+        objeto.y = inimigos_[i]->sprite.getPosition().y;
+        objeto.tempo = static_cast<float>(inimigos_[i]->getVidas());
+        objeto.ativo = inimigos_[i]->ativo;
+        estado.objetos.push_back(objeto);
+    }
+    for (std::size_t i = 0; i < 12; ++i)
+    {
+        const Shuriken& shuriken = shurikens_[i];
+        if (!shuriken.ativo)
+        {
+            continue;
+        }
+        Gerenciadores::PosicaoObjeto objeto;
+        objeto.tipo = shuriken.doJogador
+            ? "shuriken_jogador"
+            : "shuriken_inimigo";
+        objeto.indice = static_cast<unsigned int>(i);
+        objeto.x = shuriken.sprite.getPosition().x;
+        objeto.y = shuriken.sprite.getPosition().y;
+        objeto.tempo = shuriken.velocidadeX;
+        objeto.valorAdicional = shuriken.velocidadeY;
+        objeto.ativo = true;
+        estado.objetos.push_back(objeto);
+    }
+    for (std::size_t i = 0; i < plataformasMoveis_.size(); ++i)
+    {
+        const PlataformaMovel& plataforma = plataformasMoveis_[i];
+        Gerenciadores::PosicaoObjeto objeto;
+        objeto.tipo = plataforma.circular
+            ? "plataforma_circular"
+            : "plataforma_linear";
+        objeto.indice = static_cast<unsigned int>(i);
+        objeto.x = plataforma.sprite.getPosition().x;
+        objeto.y = plataforma.sprite.getPosition().y;
+        objeto.tempo = plataforma.circular
+            ? plataforma.angulo
+            : plataforma.velocidadeX;
+        objeto.ativo = true;
+        estado.objetos.push_back(objeto);
+    }
 
     return persistencia_.salvarJogo(estado);
 }
@@ -71,6 +118,7 @@ bool Fase1::carregarJogo()
 
     nomeJogador_ = estado.nomeJogador.empty() ? "JOGADOR" : estado.nomeJogador;
     faseSelecionada_ = estado.fase == 2 ? 2 : 1;
+    sementeAleatoria_ = estado.sementeAleatoria;
     construirFase();
     reiniciarFase();
     sapoNinja_.setVidas(static_cast<int>(estado.vidas));
@@ -111,6 +159,49 @@ bool Fase1::carregarJogo()
                 limites.width - 2.0f * margemX,
                 limites.height - 2.0f * margemY
             );
+        }
+        else if (objeto.tipo == "inimigo" && objeto.indice < inimigos_.size())
+        {
+            Entidades::Personagens::Inimigo& inimigo =
+                *inimigos_[objeto.indice];
+            if (objeto.tempo < 0.0f ||
+                objeto.tempo > inimigo.getVidasMaximas() ||
+                objeto.tempo != static_cast<float>(
+                    static_cast<unsigned int>(objeto.tempo)
+                ))
+            {
+                return false;
+            }
+            inimigo.setVidas(static_cast<int>(objeto.tempo));
+            inimigo.ativo = objeto.ativo;
+            inimigo.definirPosicao(sf::Vector2f(objeto.x, objeto.y));
+        }
+        else if ((objeto.tipo == "shuriken_jogador" ||
+                  objeto.tipo == "shuriken_inimigo") &&
+                 objeto.indice < 12)
+        {
+            Shuriken& shuriken = shurikens_[objeto.indice];
+            shuriken.ativo = objeto.ativo;
+            shuriken.doJogador = objeto.tipo == "shuriken_jogador";
+            shuriken.velocidadeX = objeto.tempo;
+            shuriken.velocidadeY = objeto.valorAdicional;
+            shuriken.sprite.setPosition(objeto.x, objeto.y);
+        }
+        else if ((objeto.tipo == "plataforma_circular" ||
+                  objeto.tipo == "plataforma_linear") &&
+                 objeto.indice < plataformasMoveis_.size())
+        {
+            PlataformaMovel& plataforma =
+                plataformasMoveis_[objeto.indice];
+            plataforma.sprite.setPosition(objeto.x, objeto.y);
+            if (objeto.tipo == "plataforma_circular")
+            {
+                plataforma.angulo = objeto.tempo;
+            }
+            else
+            {
+                plataforma.velocidadeX = objeto.tempo;
+            }
         }
     }
 

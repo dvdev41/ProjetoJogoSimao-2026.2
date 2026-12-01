@@ -126,7 +126,7 @@ void Fase1::atualizarShurikens(float tempoQuadro)
                  enemyIndex < inimigos_.size();
                  ++enemyIndex)
             {
-                Inimigo& inimigo = inimigos_[enemyIndex];
+                Inimigo& inimigo = *inimigos_[enemyIndex];
                 if (!inimigo.ativo ||
                     (inimigo.fase != 0 && inimigo.fase != faseSelecionada_) ||
                     !GC_.verificarColisao(
@@ -137,8 +137,7 @@ void Fase1::atualizarShurikens(float tempoQuadro)
                     continue;
                 }
 
-                --inimigo.vidas;
-                if (inimigo.vidas == 0)
+                if (inimigo.receberAcerto())
                 {
                     inimigo.ativo = false;
                     sapoNinja_.adicionarPontos(inimigo.boss ? 500 : 100);
@@ -149,10 +148,10 @@ void Fase1::atualizarShurikens(float tempoQuadro)
                              ++nextIndex)
                         {
                             Inimigo& proximoInimigo =
-                                inimigos_[nextIndex];
+                                *inimigos_[nextIndex];
                             if (proximoInimigo.aguardandoChefeAnterior &&
                                 proximoInimigo.fase == inimigo.fase &&
-                                proximoInimigo.vidas > 0)
+                                proximoInimigo.getVidas() > 0)
                             {
                                 proximoInimigo.ativo = true;
                                 break;

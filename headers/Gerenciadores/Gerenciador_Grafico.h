@@ -29,6 +29,7 @@ namespace Gerenciadores
         );
 
         bool estaAberto() const;
+        void fechar();
         void processarEventos();
         bool consumirCliqueMouse(
             sf::Vector2f& posicao,

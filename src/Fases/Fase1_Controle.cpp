@@ -12,6 +12,7 @@ namespace Fases
 void Fase1::selecionarFase(unsigned int fase)
 {
     faseSelecionada_ = fase == 2 ? 2 : 1;
+    sementeAleatoria_ = gerarSementeAleatoria();
     construirFase();
     reiniciarFase();
     estado_ = Jogando;
@@ -87,8 +88,8 @@ void Fase1::reiniciarFase()
     }
     for (std::size_t rangeIndex = 0; rangeIndex < inimigos_.size(); ++rangeIndex)
     {
-        Inimigo& inimigo = inimigos_[rangeIndex];
-        inimigo.vidas = inimigo.vidasMaximas;
+        Inimigo& inimigo = *inimigos_[rangeIndex];
+        inimigo.setVidas(static_cast<int>(inimigo.getVidasMaximas()));
         inimigo.quadro = 0;
         inimigo.velocidadeVertical = 0.0f;
         inimigo.tempoAnimacao = 0.0f;
@@ -165,8 +166,10 @@ Fase1::Comandos Fase1::capturarComandos()
         gerenciadorGrafico_.consumirPressionamentoTecla(sf::Keyboard::Num3);
     comandos.salvar =
         gerenciadorGrafico_.consumirPressionamentoTecla(sf::Keyboard::S);
-    comandos.carregar =
+    comandos.carregar = estado_ == Pausada &&
         gerenciadorGrafico_.consumirPressionamentoTecla(sf::Keyboard::L);
+    comandos.carregarMenu = estado_ == MenuPrincipal &&
+        gerenciadorGrafico_.consumirPressionamentoTecla(sf::Keyboard::F6);
     comandos.clicou = gerenciadorGrafico_.consumirCliqueMouse(
         comandos.posicaoClique,
         vistaInterface_
@@ -179,7 +182,23 @@ bool Fase1::atualizarEstadosDeMenu(const Comandos& comandos)
     if (estado_ == MenuPrincipal)
     {
         atualizarNomeJogador();
-        if (comandos.enter || comandos.espaco || comandos.clicou)
+        if (comandos.escape)
+        {
+            gerenciadorGrafico_.fechar();
+        }
+        else if (comandos.carregarMenu)
+        {
+            if (carregarJogo())
+            {
+                mensagemStatus_ = "JOGO CARREGADO";
+                estado_ = Jogando;
+            }
+            else
+            {
+                mensagemStatus_ = "SAVE INEXISTENTE OU INVALIDO";
+            }
+        }
+        else if (comandos.enter || comandos.espaco || comandos.clicou)
         {
             estado_ = SelecaoFase;
         }
@@ -434,7 +453,7 @@ void Fase1::atualizarPartida(float tempoQuadro, const Comandos& comandos)
              rangeIndex < inimigos_.size() && estado_ == Jogando;
              ++rangeIndex)
         {
-            const Inimigo& inimigo = inimigos_[rangeIndex];
+            Inimigo& inimigo = *inimigos_[rangeIndex];
             if (inimigo.ativo &&
                 (inimigo.fase == 0 || inimigo.fase == faseSelecionada_) &&
                 GC_.verificarColisao(
@@ -442,7 +461,8 @@ void Fase1::atualizarPartida(float tempoQuadro, const Comandos& comandos)
                     limitesDeColisao(inimigo.sprite)
                 ))
             {
-                receberDano();
+                inimigo.danificar(&sapoNinja_);
+                receberDano(true);
                 break;
             }
         }
@@ -475,7 +495,7 @@ void Fase1::atualizarPartida(float tempoQuadro, const Comandos& comandos)
         bool bossDerrotado = true;
         for (std::size_t rangeIndex = 0; rangeIndex < inimigos_.size(); ++rangeIndex)
         {
-            const Inimigo& inimigo = inimigos_[rangeIndex];
+            const Inimigo& inimigo = *inimigos_[rangeIndex];
             if (inimigo.boss &&
                 inimigo.fase == faseSelecionada_ &&
                 inimigo.ativo)
@@ -595,14 +615,17 @@ void Fase1::quebrarCaixa(Caixa& caixa)
     sapoNinja_.adicionarPontos(100);
 }
 
-void Fase1::receberDano()
+void Fase1::receberDano(bool vidaJaRemovida)
 {
     if (tempoInvulneravel_ > 0.0f || estado_ != Jogando)
     {
         return;
     }
 
-    sapoNinja_.receberDano();
+    if (!vidaJaRemovida)
+    {
+        sapoNinja_.receberDano();
+    }
     if (sapoNinja_.getVidas() == 0)
     {
         estado_ = GameOver;

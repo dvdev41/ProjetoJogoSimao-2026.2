@@ -6,8 +6,12 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <random>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace Fases
 {
@@ -29,6 +33,142 @@ namespace Fases
         const unsigned int INIMIGO_MASK = 0;
         const unsigned int INIMIGO_ROSA = 1;
         const unsigned int INIMIGO_AZUL = 2;
+
+        inline std::uint32_t gerarSementeAleatoria()
+        {
+            std::random_device fonte;
+            return static_cast<std::uint32_t>(fonte());
+        }
+
+        inline unsigned int sortearQuantidade(
+            std::mt19937& gerador,
+            unsigned int minimo,
+            unsigned int maximo
+        )
+        {
+            if (minimo > maximo)
+            {
+                throw std::invalid_argument(
+                    "O limite minimo nao pode exceder o maximo."
+                );
+            }
+            std::uniform_int_distribution<unsigned int> distribuicao(
+                minimo,
+                maximo
+            );
+            return distribuicao(gerador);
+        }
+
+        inline void adicionarCandidatosDeColuna(
+            std::vector<float>& candidatas,
+            unsigned int inicio,
+            unsigned int fim
+        )
+        {
+            for (unsigned int coluna = inicio; coluna < fim; ++coluna)
+            {
+                candidatas.push_back(
+                    (coluna + 0.25f) * TAMANHO_TILE
+                );
+                candidatas.push_back(
+                    (coluna + 0.5f) * TAMANHO_TILE
+                );
+                candidatas.push_back(
+                    (coluna + 0.75f) * TAMANHO_TILE
+                );
+            }
+        }
+
+        inline bool selecionarPosicoesOrdenadas(
+            const std::vector<float>& candidatas,
+            unsigned int quantidade,
+            float distanciaMinima,
+            std::vector<float>& selecionadas
+        )
+        {
+            selecionadas.clear();
+            for (std::size_t i = 0; i < candidatas.size(); ++i)
+            {
+                bool livre = true;
+                for (std::size_t j = 0; j < selecionadas.size(); ++j)
+                {
+                    if (std::abs(candidatas[i] - selecionadas[j]) <
+                        distanciaMinima)
+                    {
+                        livre = false;
+                        break;
+                    }
+                }
+                if (!livre)
+                {
+                    continue;
+                }
+
+                selecionadas.push_back(candidatas[i]);
+                if (selecionadas.size() == quantidade)
+                {
+                    return true;
+                }
+            }
+            return selecionadas.size() == quantidade;
+        }
+
+        inline bool sortearPosicoes(
+            const std::vector<float>& candidatas,
+            unsigned int quantidade,
+            float distanciaMinima,
+            const std::vector<float>& ocupadas,
+            std::mt19937& gerador,
+            std::vector<float>& selecionadas
+        )
+        {
+            std::vector<float> livres;
+            for (std::size_t i = 0; i < candidatas.size(); ++i)
+            {
+                bool livre = true;
+                for (std::size_t j = 0; j < ocupadas.size(); ++j)
+                {
+                    if (std::abs(candidatas[i] - ocupadas[j]) <
+                        distanciaMinima)
+                    {
+                        livre = false;
+                        break;
+                    }
+                }
+                if (livre)
+                {
+                    livres.push_back(candidatas[i]);
+                }
+            }
+
+            selecionadas.clear();
+            for (unsigned int tentativa = 0; tentativa < 16; ++tentativa)
+            {
+                std::vector<float> embaralhadas(livres);
+                std::shuffle(
+                    embaralhadas.begin(),
+                    embaralhadas.end(),
+                    gerador
+                );
+                if (selecionarPosicoesOrdenadas(
+                        embaralhadas,
+                        quantidade,
+                        distanciaMinima,
+                        selecionadas
+                    ))
+                {
+                    return true;
+                }
+            }
+
+            std::sort(livres.begin(), livres.end());
+            return selecionarPosicoesOrdenadas(
+                livres,
+                quantidade,
+                distanciaMinima,
+                selecionadas
+            );
+        }
 
         inline sf::FloatRect limitesVisiveisCaixa(const sf::Sprite& sprite)
         {

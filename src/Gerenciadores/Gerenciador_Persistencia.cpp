@@ -9,7 +9,7 @@ namespace Gerenciadores
 {
     namespace
     {
-        const unsigned int VERSAO_ARQUIVO_JOGO = 4;
+        const unsigned int VERSAO_ARQUIVO_JOGO = 6;
         const std::size_t LIMITE_OBJETOS = 10000;
 
         bool numeroValido(float valor)
@@ -37,7 +37,8 @@ namespace Gerenciadores
                 if (estado.objetos[i].tipo.empty() ||
                     !numeroValido(estado.objetos[i].x) ||
                     !numeroValido(estado.objetos[i].y) ||
-                    !numeroValido(estado.objetos[i].tempo))
+                    !numeroValido(estado.objetos[i].tempo) ||
+                    !numeroValido(estado.objetos[i].valorAdicional))
                 {
                     return false;
                 }
@@ -71,6 +72,7 @@ namespace Gerenciadores
             unsigned int versao = 0;
             bool encontrouNome = false;
             bool encontrouFase = false;
+            bool encontrouSemente = false;
             bool encontrouVidas = false;
             bool encontrouPontos = false;
             bool encontrouFrutas = false;
@@ -103,6 +105,15 @@ namespace Gerenciadores
                 {
                     arquivo >> carregado.fase;
                     encontrouFase = true;
+                }
+                else if (chave == "semente")
+                {
+                    if (encontrouSemente)
+                    {
+                        return false;
+                    }
+                    arquivo >> carregado.sementeAleatoria;
+                    encontrouSemente = true;
                 }
                 else if (chave == "vidas")
                 {
@@ -168,6 +179,10 @@ namespace Gerenciadores
                         {
                             arquivo >> objeto.tempo;
                         }
+                        if (versao >= 6)
+                        {
+                            arquivo >> objeto.valorAdicional;
+                        }
                         arquivo >> ativo;
                         if (!arquivo || ativo > 1)
                         {
@@ -192,6 +207,7 @@ namespace Gerenciadores
             if (!arquivo.eof() ||
                 !encontrouNome ||
                 !encontrouFase ||
+                (versao >= 5 && !encontrouSemente) ||
                 !encontrouVidas ||
                 !encontrouPontos ||
                 !encontrouFrutas ||
@@ -220,7 +236,7 @@ namespace Gerenciadores
     {
         saida << objeto.tipo << ' ' << objeto.indice << ' '
               << objeto.x << ' ' << objeto.y << ' ' << objeto.tempo << ' '
-              << (objeto.ativo ? 1 : 0);
+              << objeto.valorAdicional << ' ' << (objeto.ativo ? 1 : 0);
         return saida;
     }
 
@@ -259,6 +275,7 @@ namespace Gerenciadores
         arquivo << "versao " << VERSAO_ARQUIVO_JOGO << '\n';
         arquivo << "nome " << estado.nomeJogador << '\n';
         arquivo << "fase " << estado.fase << '\n';
+        arquivo << "semente " << estado.sementeAleatoria << '\n';
         arquivo << "vidas " << estado.vidas << '\n';
         arquivo << "pontos " << estado.pontos << '\n';
         arquivo << "frutas " << estado.frutasColetadas << '\n';

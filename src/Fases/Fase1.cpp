@@ -22,6 +22,8 @@ Fase1::Fase1(Gerenciadores::Gerenciador_Grafico& gerenciadorGrafico)
           tempoInicio_(0.0f),
           tempoCheckpoint_(0.0f),
           tempoSaida_(0.0f),
+          sementeAleatoria_(gerarSementeAleatoria()),
+          geradorAleatorio_(),
           faseSelecionada_(1),
           quadroInicio_(0),
           quadroCheckpoint_(0),

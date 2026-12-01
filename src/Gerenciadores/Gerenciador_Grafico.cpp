@@ -30,6 +30,11 @@ namespace Gerenciadores
         return janela_.isOpen();
     }
 
+    void Gerenciador_Grafico::fechar()
+    {
+        janela_.close();
+    }
+
     void Gerenciador_Grafico::processarEventos()
     {
         sf::Event evento;

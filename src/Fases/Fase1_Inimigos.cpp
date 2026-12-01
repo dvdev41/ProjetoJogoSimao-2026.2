@@ -11,7 +11,7 @@ void Fase1::atualizarInimigos(float tempoQuadro)
 {
     for (std::size_t rangeIndex = 0; rangeIndex < inimigos_.size(); ++rangeIndex)
     {
-        Inimigo& inimigo = inimigos_[rangeIndex];
+        Inimigo& inimigo = *inimigos_[rangeIndex];
         if (!inimigo.ativo ||
             (inimigo.fase != 0 && inimigo.fase != faseSelecionada_))
         {
@@ -265,7 +265,7 @@ void Fase1::atualizarInimigos(float tempoQuadro)
                 inimigo.olhandoParaEsquerda = !inimigo.olhandoParaEsquerda;
             }
         }
-        inimigo.sprite.setPosition(posicao);
+        inimigo.definirPosicao(posicao);
 
         const bool correndo =
             velocidadeHorizontal > 0.0f &&

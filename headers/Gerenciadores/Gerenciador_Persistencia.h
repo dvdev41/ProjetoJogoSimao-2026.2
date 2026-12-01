@@ -14,6 +14,7 @@ namespace Gerenciadores
         float x;
         float y;
         float tempo;
+        float valorAdicional;
         bool ativo;
 
         PosicaoObjeto()
@@ -22,6 +23,7 @@ namespace Gerenciadores
               x(0.0f),
               y(0.0f),
               tempo(0.0f),
+              valorAdicional(0.0f),
               ativo(false)
         {
         }
@@ -33,6 +35,7 @@ namespace Gerenciadores
     {
         std::string nomeJogador;
         unsigned int fase;
+        unsigned int sementeAleatoria;
         unsigned int vidas;
         int pontos;
         unsigned int frutasColetadas;
@@ -46,6 +49,7 @@ namespace Gerenciadores
         EstadoJogo()
             : nomeJogador(),
               fase(1),
+              sementeAleatoria(0),
               vidas(0),
               pontos(0),
               frutasColetadas(0),

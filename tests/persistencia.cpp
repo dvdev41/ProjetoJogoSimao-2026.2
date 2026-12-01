@@ -22,6 +22,7 @@ int main()
     Gerenciadores::EstadoJogo original;
     original.nomeJogador = "NINJA";
     original.fase = 2;
+    original.sementeAleatoria = 123456789;
     original.vidas = 2;
     original.pontos = 145;
     original.frutasColetadas = 4;
@@ -45,6 +46,7 @@ int main()
     perigo.x = 745.25f;
     perigo.y = 126.5f;
     perigo.tempo = 1.75f;
+    perigo.valorAdicional = -3.25f;
     perigo.ativo = true;
     original.objetos.push_back(perigo);
 
@@ -61,6 +63,9 @@ int main()
     assert(persistencia.carregarJogo(carregado));
     assert(carregado.nomeJogador == original.nomeJogador);
     assert(carregado.fase == original.fase);
+    assert(
+        carregado.sementeAleatoria == original.sementeAleatoria
+    );
     assert(carregado.vidas == original.vidas);
     assert(carregado.pontos == original.pontos);
     assert(carregado.frutasColetadas == original.frutasColetadas);
@@ -71,6 +76,33 @@ int main()
     assert(std::fabs(carregado.objetos[0].x - caixa.x) < 0.001f);
     assert(std::fabs(carregado.objetos[0].y - caixa.y) < 0.001f);
     assert(std::fabs(carregado.objetos[1].tempo - perigo.tempo) < 0.001f);
+    assert(
+        std::fabs(
+            carregado.objetos[1].valorAdicional - perigo.valorAdicional
+        ) < 0.001f
+    );
+
+    std::ofstream arquivoVersaoAnterior("savegame.txt", std::ios::trunc);
+    arquivoVersaoAnterior
+        << "versao 5\n"
+        << "nome ANTERIOR\n"
+        << "fase 2\n"
+        << "semente 9876\n"
+        << "vidas 1\n"
+        << "pontos 35\n"
+        << "frutas 3\n"
+        << "checkpoint 0\n"
+        << "jogador 200 300\n"
+        << "ponto_checkpoint 100 200\n"
+        << "objeto 1\n"
+        << "perigo 0 50 60 1.25 1\n";
+    arquivoVersaoAnterior.close();
+    assert(persistencia.carregarJogo(carregado));
+    assert(carregado.nomeJogador == "ANTERIOR");
+    assert(carregado.sementeAleatoria == 9876);
+    assert(carregado.objetos.size() == 1);
+    assert(std::fabs(carregado.objetos[0].tempo - 1.25f) < 0.001f);
+    assert(carregado.objetos[0].valorAdicional == 0.0f);
 
     std::ofstream arquivoLegado("savegame.txt", std::ios::trunc);
     arquivoLegado

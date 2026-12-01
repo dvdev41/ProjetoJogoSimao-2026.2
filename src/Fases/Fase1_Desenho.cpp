@@ -80,7 +80,7 @@ void Fase1::desenharMundo()
     }
     for (std::size_t rangeIndex = 0; rangeIndex < inimigos_.size(); ++rangeIndex)
     {
-        const Inimigo& inimigo = inimigos_[rangeIndex];
+        const Inimigo& inimigo = *inimigos_[rangeIndex];
         if (!inimigo.ativo ||
             (inimigo.fase != 0 && inimigo.fase != faseSelecionada_))
         {
@@ -110,7 +110,8 @@ void Fase1::desenharMundo()
 
             sf::RectangleShape barraVida(
                 sf::Vector2f(
-                    larguraBarra * inimigo.vidas / inimigo.vidasMaximas,
+                    larguraBarra * inimigo.getVidas() /
+                        inimigo.getVidasMaximas(),
                     inimigo.boss ? 4.0f : 3.0f
                 )
             );
@@ -205,7 +206,7 @@ void Fase1::desenharHud()
     bool bossAtivo = false;
     for (std::size_t rangeIndex = 0; rangeIndex < inimigos_.size(); ++rangeIndex)
     {
-        const Inimigo& inimigo = inimigos_[rangeIndex];
+        const Inimigo& inimigo = *inimigos_[rangeIndex];
         if (inimigo.boss &&
             inimigo.fase == faseSelecionada_ &&
             inimigo.ativo)
@@ -366,11 +367,26 @@ void Fase1::desenhar()
                 sf::Color(192, 230, 159)
             );
             desenharTextoCentralizado(
-                "3 RANKING  |  NOME: " + nomeJogador_,
+                "F6 CARREGAR  |  3 RANKING  |  ESC SAIR",
                 435.0f,
                 1.3f,
                 sf::Color::White
             );
+            desenharTextoCentralizado(
+                "NOME: " + nomeJogador_,
+                465.0f,
+                1.3f,
+                sf::Color::White
+            );
+            if (!mensagemStatus_.empty())
+            {
+                desenharTextoCentralizado(
+                    mensagemStatus_,
+                    495.0f,
+                    1.2f,
+                    sf::Color(255, 205, 120)
+                );
+            }
         }
         else if (estado_ == SelecaoFase)
         {

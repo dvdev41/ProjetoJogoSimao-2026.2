@@ -2,6 +2,7 @@
 #define FASE1_H
 
 #include "Entidades/Personagens/Jogador.h"
+#include "Entidades/Personagens/Inimigo.h"
 #include "Fases/Fase.h"
 #include "Gerenciadores/Camera.h"
 #include "Gerenciadores/Gerenciador_Persistencia.h"
@@ -9,6 +10,9 @@
 #include <SFML/Graphics.hpp>
 
 #include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -17,6 +21,8 @@ namespace Fases
     class Fase1 : public Fase
     {
     private:
+        typedef Entidades::Personagens::Inimigo Inimigo;
+
         enum Estado
         {
             MenuPrincipal,
@@ -27,6 +33,14 @@ namespace Fases
             Pausada,
             Concluida,
             GameOver
+        };
+
+        enum TipoPerigoAleatorio
+        {
+            FogoAleatorio,
+            EspinhosAleatorios,
+            SerraAleatoria,
+            BolaEspinhosAleatoria
         };
 
         struct Caixa
@@ -86,29 +100,6 @@ namespace Fases
             bool jogadorEmCima;
         };
 
-        struct Inimigo
-        {
-            sf::Sprite sprite;
-            unsigned int tipo;
-            unsigned int fase;
-            unsigned int vidas;
-            unsigned int vidasMaximas;
-            unsigned int quadro;
-            float limiteEsquerda;
-            float limiteDireita;
-            float velocidadeVertical;
-            float tempoAnimacao;
-            float tempoPulo;
-            float tempoDisparo;
-            float posicaoBaseY;
-            bool ativo;
-            bool boss;
-            bool aguardandoChefeAnterior;
-            bool patrulhando;
-            bool podePular;
-            bool olhandoParaEsquerda;
-        };
-
         struct Shuriken
         {
             sf::Sprite sprite;
@@ -134,6 +125,7 @@ namespace Fases
             bool tecla3;
             bool salvar;
             bool carregar;
+            bool carregarMenu;
             bool clicou;
         };
 
@@ -179,7 +171,7 @@ namespace Fases
     std::vector<Fruta> frutas_;
     std::vector<Perigo> perigos_;
     std::vector<PlataformaMovel> plataformasMoveis_;
-    std::vector<Inimigo> inimigos_;
+    std::vector<std::unique_ptr<Entidades::Personagens::Inimigo> > inimigos_;
     Shuriken shurikens_[12];
     Gerenciadores::Gerenciador_Persistencia persistencia_;
     std::vector<Gerenciadores::RegistroRanking> ranking_;
@@ -195,6 +187,8 @@ namespace Fases
     float tempoInicio_;
     float tempoCheckpoint_;
     float tempoSaida_;
+    std::uint32_t sementeAleatoria_;
+    std::mt19937 geradorAleatorio_;
     unsigned int faseSelecionada_;
     unsigned int quadroInicio_;
     unsigned int quadroCheckpoint_;
@@ -208,6 +202,12 @@ namespace Fases
     void construirFase();
     void construirGeometriaFase();
     void construirObjetosFase();
+    void adicionarPlataformasExtrasAleatorias();
+    void adicionarPerigosAleatorios(
+        TipoPerigoAleatorio tipo,
+        std::vector<float>& posicoesOcupadas,
+        std::vector<float>& posicoesPerigos
+    );
     void adicionarTile(
         unsigned int colunaAtlas,
         unsigned int linhaAtlas,
@@ -225,7 +225,7 @@ namespace Fases
         unsigned int linha
     );
     float obterAlturaSuperficie(float x) const;
-    void adicionarCaixa(unsigned int coluna, unsigned int linha, unsigned int tipo);
+    void adicionarCaixa(float coluna, unsigned int linha, unsigned int tipo);
     void adicionarFruta(
         unsigned int coluna,
         unsigned int linha,
@@ -285,7 +285,7 @@ namespace Fases
     void atualizarCamera();
     void dispararShuriken();
     void quebrarCaixa(Caixa& caixa);
-    void receberDano();
+    void receberDano(bool vidaJaRemovida = false);
     bool salvarJogo();
     bool carregarJogo();
     void atualizarRanking();
